@@ -145,6 +145,11 @@ input,select{-webkit-user-select:text;user-select:text}
 .pick button.chk i{border-radius:6px}
 .pick button.chk.on i{border:0;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat}
 .selinfo{font-size:13px;color:var(--muted);text-align:center;margin-bottom:2px}
+.toggle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;border:0;background:var(--card);color:var(--accent);font:inherit;font-weight:600;padding:13px;border-radius:16px;cursor:pointer}
+.chev{display:inline-block;transition:transform .2s;line-height:1;margin-top:-6px}
+.chev.up{transform:rotate(180deg);margin-top:6px}
+.dayhead{font-size:13px;font-weight:600;color:var(--muted);margin:16px 6px 6px}
+.dayhead::first-letter{text-transform:uppercase}
 .pickhead{font-size:13px;color:var(--muted);font-weight:600;margin:10px 4px 0}
 </style>
 </head>
@@ -161,7 +166,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <div class="toast" id="toast"></div>
 <script>
 // ================= Weekbudget – app =================
-const VERSION = '1.4';
+const VERSION = '1.5';
 // Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
 
 // ---------- helpers ----------
@@ -189,7 +194,19 @@ const API = H.get('api') || lsGet('api');
 const TOKEN = H.get('t') || lsGet('t');
 if (H.get('api')) { lsSet('api',H.get('api')); lsSet('t',H.get('t')||''); }
 
-let RAW = null, M = null, tab = 'week', busy = false;
+let RAW = null, M = null, tab = 'week', busy = false, toonAlles = false;
+
+// Alle transacties van de afgelopen 30 dagen, per dag gegroepeerd (nieuwste eerst)
+function alleTransacties(){
+  const vanaf = addD(M.today, -29);
+  const lijst = M.txs.filter(t=>t.d>=vanaf);
+  if (!lijst.length) return '<div class="list"><div class="tx static"><div class="meta">Geen transacties in de afgelopen 30 dagen</div></div></div>';
+  const perDag = [];
+  lijst.forEach(t=>{ const k=ymd(t.d); if(!perDag.length || perDag[perDag.length-1].k!==k) perDag.push({k, d:t.d, items:[]}); perDag[perDag.length-1].items.push(t); });
+  const uit = lijst.filter(t=>!t.credit).reduce((s,t)=>s+t.amt,0), bij = lijst.filter(t=>t.credit).reduce((s,t)=>s+t.amt,0);
+  return `<p class="hint" style="margin:10px 4px 0">Afgelopen 30 dagen · ${lijst.length} transacties · ${eur(bij)} bij · ${eur(uit)} af</p>`
+    + perDag.map(g=>`<div class="dayhead">${g.d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})}</div><div class="list">${g.items.map(txRow).join('')}</div>`).join('');
+}
 let S = {sparen:0, rules:{}, over:{}, links:{}, extraIn:[], ignoreIn:[], notMonthly:{}, salaryName:'', salaryDay:0, budgetIban:''};
 
 async function load(sync){
@@ -422,6 +439,8 @@ function vWeek(){
   </details>
   <div class="sectiontitle"><h2>Uitgegeven deze week</h2><span>${eur(c.verbruikt)}</span></div>
   <div class="list">${c.dezeWeek.map(txRow).join('') || '<div class="tx static"><div class="meta">Nog niets uitgegeven deze week</div></div>'}</div>
+  <button class="toggle" onclick="toonAlles=!toonAlles;render()">${toonAlles?'Verberg transacties':'Toon alle transacties'} <span class="chev${toonAlles?' up':''}">⌄</span></button>
+  ${toonAlles?alleTransacties():''}
   <p class="hint">Gaf je te veel uit, dan worden de volgende weken iets krapper. Hield je geld over, dan krijg je de volgende weken iets meer. Tik op een betaling als die eigenlijk een vaste last is.</p>
   ${updated()}`;
 }
