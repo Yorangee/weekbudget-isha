@@ -137,6 +137,8 @@ input,select{-webkit-user-select:text;user-select:text}
 .sheet .foot .primary{margin-top:6px}
 .sheet .foot .ghost{margin-top:2px;padding:8px}
 .pick{max-height:none;overflow:visible}
+.danger{background:var(--bad)!important}
+.linkbtn{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
 .pickhead{font-size:13px;color:var(--muted);font-weight:600;margin:10px 4px 0}
 </style>
 </head>
@@ -153,6 +155,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <div class="toast" id="toast"></div>
 <script>
 // ================= Weekbudget – app =================
+const VERSION = '1.3';
 // Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
 
 // ---------- helpers ----------
@@ -181,7 +184,7 @@ const TOKEN = H.get('t') || lsGet('t');
 if (H.get('api')) { lsSet('api',H.get('api')); lsSet('t',H.get('t')||''); }
 
 let RAW = null, M = null, tab = 'week', busy = false;
-let S = {sparen:0, rules:{}, over:{}, links:{}, extraIn:[], ignoreIn:[], salaryName:'', salaryDay:0, budgetIban:''};
+let S = {sparen:0, rules:{}, over:{}, links:{}, extraIn:[], ignoreIn:[], notMonthly:{}, salaryName:'', salaryDay:0, budgetIban:''};
 
 async function load(sync){
   busy = true; if (M) render();
@@ -192,7 +195,7 @@ async function load(sync){
       RAW = await r.json();
       if (RAW.error) throw new Error(RAW.error);
     }
-    S = Object.assign(S, RAW.settings||{}); S.ignoreIn = S.ignoreIn||[]; S.extraIn = S.extraIn||[];
+    S = Object.assign(S, RAW.settings||{}); S.ignoreIn = S.ignoreIn||[]; S.extraIn = S.extraIn||[]; S.notMonthly = S.notMonthly||{};
     build();
     if (sync) toast(RAW.syncError ? 'Bijwerken lukte niet' : 'Bijgewerkt');
   } catch(e) {
@@ -268,6 +271,12 @@ function build(){
       : t.how==='Pin' ? 'Pinbetaling' : 'Losse betaling via '+t.how;
   });
 
+  // Echte (maandelijkse) vaste lasten: dezelfde ontvanger in minstens twee opeenvolgende maanden.
+  // Een jaarlijkse of eenmalige incasso telt dus niet als maandelijkse vaste last.
+  const vastMonths = {};
+  txs.filter(t=>!t.credit && cat(t)==='vast').forEach(t=>(vastMonths[t.name]=vastMonths[t.name]||new Set()).add(mkey(t.d)));
+  const isMonthly = name => !S.notMonthly[name] && !!vastMonths[name] && [...vastMonths[name]].some(k=>vastMonths[name].has(k+1));
+
   const inPeriod = t => (t.auto==='in' && isToeslag(t))
     ? (t.d>=addD(start,-7) && t.d<addD(next,-7))
     : (t.d>=start && t.d<=end);
@@ -276,7 +285,7 @@ function build(){
   const vast = per.filter(t=>cat(t)==='vast');
   const namesNu = new Set(vast.map(t=>t.name));
   const verwacht = [];
-  txs.filter(t=>t.d>=prevStart && t.d<start && cat(t)==='vast' && !namesNu.has(t.name)).forEach(t=>{
+  txs.filter(t=>t.d>=prevStart && t.d<start && cat(t)==='vast' && isMonthly(t.name) && !namesNu.has(t.name)).forEach(t=>{
     namesNu.add(t.name);
     verwacht.push({...t, id:'exp-'+t.id, d:new Date(t.d.getFullYear(),t.d.getMonth()+1,Math.min(t.d.getDate(),dim(t.d.getFullYear(),t.d.getMonth()+1))), expected:true});
   });
@@ -294,7 +303,7 @@ function build(){
 
   // vaste lasten: per ontvanger de laatste betaling en wanneer de volgende verwacht wordt
   const groups = {};
-  txs.filter(t=>!t.credit && cat(t)==='vast').forEach(t=>(groups[t.name]=groups[t.name]||[]).push(t));
+  txs.filter(t=>!t.credit && cat(t)==='vast' && isMonthly(t.name)).forEach(t=>(groups[t.name]=groups[t.name]||[]).push(t));
   const vasteLijst = Object.entries(groups).map(([name,list])=>{
     list.sort((a,b)=>b.d-a.d); const last = list[0];
     let k = 1, nxt;
@@ -302,7 +311,7 @@ function build(){
     return {name, amt:last.amt, last:last.d, next:nxt, tx:last};
   }).filter(v=>days(v.last,today)<=62).sort((a,b)=>a.next-b.next);
 
-  M = {vasteLijst, txs, per, inkomsten, vast, verwacht, mee, vrij, start, end, next, today, wStart, wEnd, from, to, eerder, dezeWeek, restDagen, weekDagen,
+  M = {isMonthly, vasteLijst, txs, per, inkomsten, vast, verwacht, mee, vrij, start, end, next, today, wStart, wEnd, from, to, eerder, dezeWeek, restDagen, weekDagen,
        weekBudget, verbruikt, over: weekBudget-verbruikt, dagenOverWeek: days(today,to),
        totNuUit: eerder+verbruikt, open: per.filter(t=>cat(t)==='open'), saldo: bal ? bal.amount : null};
 }
@@ -320,7 +329,7 @@ function view(html){ document.getElementById('view').innerHTML = html; }
 function txRow(t){
   const c = cat(t), plus = t.credit;
   let tag = t.expected ? '<span class="tag vast">verwacht</span>'
-    : c==='vast' ? '<span class="tag vast">vaste last</span>' : c==='eigen' ? '<span class="tag eigen">eigen rekening</span>'
+    : c==='vast' ? (M.isMonthly(t.name) ? '<span class="tag vast">vaste last</span>' : '<span class="tag eigen">jaarlijks / eenmalig</span>') : c==='eigen' ? '<span class="tag eigen">eigen rekening</span>'
     : c==='open' ? '<span class="tag open">nog verrekenen</span>'
     : c==='verrekend' ? `<span class="tag ok">verrekend met ${esc((M.txs.find(x=>x.id===S.links[t.id])||{}).name||'uitgave')}</span>`
     : (t.auto==='terug' && c==='in') ? '<span class="tag ok">extra inkomen</span>'
@@ -438,14 +447,17 @@ function vInst(){
     <div class="row"><label>Laatst bijgewerkt</label><div class="val">${RAW.lastSync?new Date(RAW.lastSync).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—'}</div></div>
     ${DEMO?'':`<a class="row" href="${connectUrl()}" target="_blank"><label>Opnieuw koppelen met ING</label><div class="val">›</div></a>`}
   </div>
+  ${Object.keys(S.notMonthly).length?`<div class="sectiontitle"><h2>Verwijderd uit vaste lasten</h2></div>
+  <div class="list">${Object.keys(S.notMonthly).map(n=>`<div class="row"><label>${esc(n)}</label><div class="val"><button class="linkbtn" data-restore="${esc(n)}">Terugzetten</button></div></div>`).join('')}</div>`:''}
   <div class="sectiontitle"><h2>Onthouden keuzes</h2></div>
-  <div class="list">${rules.length? rules.map(([n,c])=>`<div class="row"><label>${esc(n)}</label><div class="val">${lab[c]||c} <button class="x" data-rule="${esc(n)}">×</button></div></div>`).join('') : '<div class="row"><div class="val">Nog geen eigen keuzes</div></div>'}</div>`;
+  <div class="list">${rules.length? rules.map(([n,c])=>`<div class="row"><label>${esc(n)}</label><div class="val">${lab[c]||c} <button class="x" data-rule="${esc(n)}">×</button></div></div>`).join('') : '<div class="row"><div class="val">Nog geen eigen keuzes</div></div>'}</div>
+  <p class="hint" style="text-align:center;margin-top:24px">Weekbudget versie ${VERSION}</p>`;
 }
 
 function vVast(){
   const c = M, L = c.vasteLijst, perMaand = sum(L);
   const betaald = sum(c.vast), nogTeGaan = sum(c.verwacht);
-  const row = v => `<button class="tx" data-id="${esc(v.tx.id)}">
+  const row = v => `<button class="tx" data-vast="${esc(v.name)}">
       <div class="ico vast">${esc(v.name[0].toUpperCase())}</div>
       <div class="mid"><div class="name">${esc(v.name)}</div><div class="meta">${dag(v.next)} · ${v.tx.how}</div>
       <div><span class="tag ${v.next<=c.end?'vast':'eigen'}">${v.next<=c.end?'nog deze periode':'volgende periode'}</span></div></div>
@@ -463,7 +475,7 @@ function vVast(){
   <div class="list">${L.map(row).join('') || '<div class="tx static"><div class="meta">Nog geen vaste lasten gevonden</div></div>'}</div>
   <div class="sectiontitle"><h2>Al betaald deze periode</h2><span>${eur(betaald)}</span></div>
   <div class="list">${c.vast.map(txRow).join('') || '<div class="tx static"><div class="meta">Nog niets betaald deze periode</div></div>'}</div>
-  <p class="hint">De verwachte datum is de datum van vorige maand. Tik op een vaste last om hem te wijzigen. Mist er een? Tik dan bij Periode op de betaling en kies Vaste last.</p>`;
+  <p class="hint">Alleen betalingen die elke maand terugkomen staan hier. De verwachte datum is de datum van vorige maand. Tik op een vaste last om hem te verwijderen.</p>`;
 }
 
 function render(){
@@ -476,6 +488,7 @@ function render(){
   on('sd', v=>{ if(+v>=1 && +v<=31){ S.salaryDay=+v; save(); }});
   on('acc', v=>{ S.budgetIban=v; save(); });
   document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>{ delete S.rules[b.dataset.rule]; save(); });
+  document.querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>{ delete S.notMonthly[b.dataset.restore]; save(); toast('Teruggezet'); });
 }
 
 // ---------- bladen ----------
@@ -531,10 +544,21 @@ function openRefund(t){
   };
   const u = sh.querySelector('#undo'); if (u) u.onclick=()=>{ clear(); closeSheet(); save(); toast('Teruggezet'); };
 }
+function openVast(v){
+  const sh = sheet(`<h3>${esc(v.name)}</h3><div class="sh-amt">−${eur(v.amt)} <small class="meta">per maand</small></div>
+  <div class="sh-meta">Laatst betaald ${dag(v.last)} · verwacht ${dag(v.next)}</div>
+  <div class="why">Staat dit hier onterecht, bijvoorbeeld een jaarlijkse betaling? Verwijder het dan uit de vaste lasten. Het telt dan ook niet meer mee als verwachte uitgave.</div>
+  <div class="foot"><button class="primary danger" id="del">Verwijderen uit vaste lasten</button>
+  <button class="ghost" id="edit">Indeling van de betaling wijzigen</button>
+  <button class="ghost" onclick="closeSheet()">Annuleren</button></div>`);
+  sh.querySelector('#del').onclick = () => { S.notMonthly[v.name] = true; closeSheet(); save(); toast(v.name+' verwijderd uit vaste lasten'); };
+  sh.querySelector('#edit').onclick = () => openTx(v.tx);
+}
 function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1800); }
 
 document.getElementById('view').addEventListener('click',e=>{
   const b = e.target.closest('.tx,.refund'); if (!b || b.classList.contains('static')) return;
+  if (b.dataset.vast) { const v = M.vasteLijst.find(v=>v.name===b.dataset.vast); if (v) openVast(v); return; }
   const t = M.txs.find(t=>t.id===b.dataset.id); if (t) openTx(t);
 });
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); window.scrollTo(0,0); });
@@ -590,6 +614,7 @@ function demoData(){
       add(new Date(y,m,d), -Math.round((6+rnd()*45)*100)/100, nm, h==='Pin'?'Betaalautomaat Pasvolgnr 001':'iDEAL betaling', '');
     }
   }
+  add(new Date(T.getFullYear(), T.getMonth()-2, 15), -186.40, 'Centraal Beheer', 'Jaarpremie Incassant ID', 'Incasso');
   add(addD(T,-4), -70, 'Restaurant Bazar', 'Betaalautomaat Pasvolgnr 001', '');
   add(addD(T,-1), 35, 'S. de Vries', 'Tikkie Etentje zaterdag', '');
   return {transactions:tx, accounts:[{iban:'NL00INGB0000000001',name:'Betaalrekening',type:'CACC'}],
