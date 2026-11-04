@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Weekbudget">
+<meta name="theme-color" content="#f6f4f0">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Weekbudget</title>
+<style>
+:root{
+  --bg:#f6f4f0; --card:#fff; --ink:#1d1b18; --muted:#7a746b; --line:#ebe6de; --track:#efe9e0;
+  --accent:#e8742a; --accent-soft:#fde9db; --ok:#2f8f5b; --ok-soft:#e1f2e8; --vast:#5b6bd6; --vast-soft:#e6e9fb; --bad:#d9443a;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#141311;--card:#1f1d1a;--ink:#f3efe8;--muted:#a39b8f;--line:#2e2b27;--track:#2c2925;
+  --accent:#f08a45;--accent-soft:#3a2617;--ok:#5cc48a;--ok-soft:#1b3326;--vast:#8e9bf0;--vast-soft:#23284a;}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.app{max-width:430px;margin:0 auto;min-height:100vh;padding:16px 16px 100px}
+.demo{font-size:12px;color:var(--muted);text-align:center;margin-bottom:8px}
+header h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+header p{color:var(--muted);font-size:14px;margin-top:2px}
+.card{background:var(--card);border-radius:20px;padding:20px;margin-top:16px}
+.label{color:var(--muted);font-size:14px;font-weight:500}
+.huge{font-size:44px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1;margin:4px 0 14px}
+.meter{height:18px;border-radius:9px;background:var(--track);overflow:hidden;display:flex}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:9px 0 0 9px}
+.meter.over i{background:var(--bad)}
+.mrow{display:flex;justify-content:space-between;margin-top:10px;font-variant-numeric:tabular-nums}
+.mrow div{display:flex;flex-direction:column}
+.mrow b{font-size:20px}
+.mrow span{font-size:13px;color:var(--muted)}
+.mrow .r{text-align:right}
+.pill{display:inline-block;margin-top:14px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px}
+.mini{display:flex;align-items:center;gap:14px}
+.mini .ico{background:var(--ok-soft);color:var(--ok)}
+.mini b{font-size:18px}
+details{margin-top:16px;background:var(--card);border-radius:20px;padding:4px 18px}
+summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:600;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:var(--muted);font-weight:400;font-size:20px;line-height:1}
+details[open] summary::after{content:'−'}
+.calc{padding-bottom:14px;font-size:15px;font-variant-numeric:tabular-nums}
+.calc div{display:flex;justify-content:space-between;padding:5px 0}
+.calc .sub{color:var(--muted)}
+.calc .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:9px;font-weight:650}
+.sectiontitle{display:flex;justify-content:space-between;align-items:baseline;margin:22px 4px 8px}
+.sectiontitle h2{font-size:17px;font-weight:650}
+.sectiontitle span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.list{background:var(--card);border-radius:20px;overflow:hidden}
+.tx{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left}
+.tx:last-child{border-bottom:0}
+.tx:active{background:var(--line)}
+.static{cursor:default}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.ico.mee{background:var(--ok-soft);color:var(--ok)} .ico.vast{background:var(--vast-soft);color:var(--vast)} .ico.eigen{background:var(--track);color:var(--muted)} .ico.in{background:var(--accent-soft);color:var(--accent)}
+.mid{flex:1;min-width:0}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--muted);font-size:13px}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt.plus{color:var(--ok)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;margin-top:3px}
+.tag.vast{background:var(--vast-soft);color:var(--vast)} .tag.eigen{background:var(--track);color:var(--muted)}
+.total{display:flex;justify-content:space-between;padding:14px 16px;font-weight:650;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.hint{color:var(--muted);font-size:13px;margin:8px 4px 0}
+.wk{padding:12px 16px;border-bottom:1px solid var(--line)}
+.wk:last-child{border-bottom:0}
+.wk .top{display:flex;justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums}
+.wk .bar{height:8px;border-radius:4px;background:var(--track);margin-top:7px;overflow:hidden}
+.wk .bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.wk.now .top span:first-child{font-weight:650}
+.wk.future{opacity:.5}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);gap:12px}
+.row:last-child{border-bottom:0}
+.row label{font-weight:500}
+.row .val{color:var(--muted);font-size:14px;text-align:right}
+.euro{display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:10px;padding:6px 10px}
+.euro input{width:70px;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);text-align:right;outline:none}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:143px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button.on{color:var(--accent);font-weight:600}
+.tabs svg{width:24px;height:24px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:430px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease}
+.sheet.open{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h3{font-size:20px}
+.sh-amt{font-size:30px;font-weight:700;margin:6px 0 2px}
+.sh-meta{color:var(--muted);font-size:14px}
+.why{margin-top:12px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--muted)}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-top:16px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:9px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on.mee{background:var(--ok-soft);color:var(--ok)} .seg button.on.vast{background:var(--vast-soft);color:var(--vast)}
+.check{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.primary{margin-top:18px;width:100%;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:650;padding:14px;border-radius:14px;cursor:pointer}
+.tag.open{background:var(--accent-soft);color:var(--accent)} .tag.ok{background:var(--ok-soft);color:var(--ok)}
+.was{color:var(--muted);font-weight:400;font-size:13px;margin-right:6px}
+.refund{display:flex;align-items:center;gap:12px;width:100%;border:2px dashed var(--accent);background:var(--accent-soft);color:inherit;font:inherit;text-align:left;cursor:pointer;padding:16px}
+.refund .ico{background:var(--card)}
+.refund .go{background:var(--accent);color:#fff;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}
+.pick{margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow:auto}
+.pick button{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid var(--line);background:none;border-radius:14px;padding:11px 14px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pick button span{display:flex;flex-direction:column}
+.pick button small{color:var(--muted);font-size:13px}
+.pick button i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+.pick button.on{border-color:var(--accent);background:var(--accent-soft)}
+.pick button.on i{border:6px solid var(--accent)}
+.ghost{margin-top:8px;width:100%;border:0;background:none;color:var(--muted);font:inherit;padding:10px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+.warn{background:var(--accent-soft);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:10px}
+.warn a,.hint a{color:var(--accent);font-weight:600}
+select{font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:7px 10px;max-width:55%}
+a.row{color:inherit;text-decoration:none}
+.x{border:0;background:var(--bg);color:var(--muted);width:26px;height:26px;border-radius:50%;margin-left:8px;font-size:16px;cursor:pointer}
+.seg button.on.eigen{background:var(--track);color:var(--ink)}
+.primary{display:block}
+body{padding-top:env(safe-area-inset-top)}
+</style>
+</head>
+<body>
+<div class="app"><main id="view"><p class="hint" style="text-align:center;margin-top:40vh">Laden…</p></main></div>
+<nav class="tabs">
+  <button data-tab="week" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z" fill="currentColor" stroke="none"/></svg>Deze week</button>
+  <button data-tab="periode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Deze periode</button>
+  <button data-tab="inst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Instellingen</button>
+</nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+<script>
+// ================= Weekbudget – app =================
+// Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
+
+// ---------- helpers ----------
+const eur = n => n.toLocaleString('nl-NL',{style:'currency',currency:'EUR'});
+const dag = d => d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+const kort = d => d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+const sod = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addD = (d,n) => new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const days = (a,b) => Math.round((sod(b)-sod(a))/864e5)+1;   // inclusief
+const maxD = (a,b) => a>b?a:b, minD = (a,b) => a<b?a:b;
+const mondayOf = d => addD(d, -((d.getDay()+6)%7));
+const parseD = s => { const [y,m,d]=String(s).slice(0,10).split('-').map(Number); return new Date(y,m-1,d); };
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dim = (y,m) => new Date(y,m+1,0).getDate();
+const mkey = d => d.getFullYear()*12+d.getMonth();
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = a => a.reduce((s,t)=>s+t.amt,0);
+function lsGet(k){try{return localStorage.getItem('wb_'+k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem('wb_'+k,v)}catch(e){}}
+
+// ---------- koppeling ----------
+const H = new URLSearchParams(location.hash.slice(1));
+const DEMO = H.has('demo');
+const API = H.get('api') || lsGet('api');
+const TOKEN = H.get('t') || lsGet('t');
+if (H.get('api')) { lsSet('api',H.get('api')); lsSet('t',H.get('t')||''); }
+
+let RAW = null, M = null, tab = 'week', busy = false;
+let S = {sparen:0, rules:{}, over:{}, links:{}, extraIn:[], salaryName:'', salaryDay:0, budgetIban:''};
+
+async function load(sync){
+  busy = true; if (M) render();
+  try {
+    if (DEMO) RAW = demoData();
+    else {
+      const r = await fetch(API+'?token='+encodeURIComponent(TOKEN)+(sync?'&action=sync':''));
+      RAW = await r.json();
+      if (RAW.error) throw new Error(RAW.error);
+    }
+    S = Object.assign(S, RAW.settings||{});
+    build();
+    if (sync) toast(RAW.syncError ? 'Bijwerken lukte niet' : 'Bijgewerkt');
+  } catch(e) {
+    busy = false;
+    if (!M) { view(`<header><h1>Weekbudget</h1></header><section class="card"><b>Kan de gegevens niet laden</b><p class="meta" style="margin-top:6px">${esc(e.message)}</p><button class="primary" onclick="load()">Opnieuw proberen</button></section>`); return; }
+    toast('Laden mislukt');
+  }
+  busy = false; render();
+}
+let saveT;
+function save(){
+  build(); render();
+  if (DEMO) return;
+  clearTimeout(saveT);
+  saveT = setTimeout(()=>fetch(API,{method:'POST',body:JSON.stringify({token:TOKEN,settings:S})})
+    .then(r=>r.json()).then(j=>{ if(j.error) throw 0; }).catch(()=>toast('Opslaan mislukt')), 500);
+}
+
+// ---------- het model ----------
+const isToeslag = t => t.credit && /belastingdienst|toeslag/i.test(t.name+' '+t.desc);
+
+function build(){
+  const accs = RAW.accounts||[];
+  if (!S.budgetIban) { const a = accs.find(a=>a.type==='CACC')||accs[0]; S.budgetIban = a&&a.iban||''; }
+  const own = new Set(accs.map(a=>a.iban).filter(Boolean).concat(S.ownIbans||[]));
+  const today = sod(new Date());
+
+  const txs = (RAW.transactions||[])
+    .filter(t => !S.budgetIban || !t.accIban || t.accIban===S.budgetIban)
+    .map(t => {
+      const credit = t.amount>0, txt = ((t.desc||'')+' '+(t.code||'')).toLowerCase();
+      const how = /incass|direct debit|machtiging|\bdd\b|pmdd/.test(txt) ? 'Incasso'
+        : /tikkie|betaalverzoek/.test(txt) ? 'Betaalverzoek'
+        : /ideal/.test(txt) ? 'iDEAL'
+        : /betaalautomaat|pasvolg|apple pay|google pay|\bbea\b|\bpos\b|card/.test(txt) ? 'Pin'
+        : credit ? 'Bijschrijving' : 'Overboeking';
+      return {id:String(t.id), d:parseD(t.date), amt:Math.abs(+t.amount), credit, name:(t.name||'Onbekend').trim(), iban:t.iban||'', desc:t.desc||'', how,
+              own: own.has(t.iban) || /spaarrekening|eigen rekening/.test(txt)};
+    })
+    .filter(t => t.d<=today)
+    .sort((a,b)=>b.d-a.d);
+
+  // salaris
+  if (!S.salaryName) {
+    const tot = {};
+    txs.filter(t=>t.credit && !t.own && !isToeslag(t) && t.amt>=500).forEach(t=>tot[t.name]=(tot[t.name]||0)+t.amt);
+    S.salaryName = Object.keys(tot).sort((a,b)=>tot[b]-tot[a])[0] || '';
+  }
+  const salaries = txs.filter(t=>t.credit && t.name===S.salaryName).sort((a,b)=>a.d-b.d);
+  if (!S.salaryDay) S.salaryDay = salaries.length ? Math.max(...salaries.slice(-3).map(t=>t.d.getDate())) : 25;
+
+  // periode: van salaris tot salaris
+  const expected = (y,m) => { let d=new Date(y,m,Math.min(S.salaryDay,dim(y,m))); while(d.getDay()===0||d.getDay()===6) d=addD(d,-1); return d; };
+  let start = salaries.length ? salaries[salaries.length-1].d : null;
+  if (!start || days(start,today)>40) { start = expected(today.getFullYear(),today.getMonth()); if (start>today) start = expected(today.getFullYear(),today.getMonth()-1); }
+  let next = expected(start.getFullYear(), start.getMonth()+1); if (next<=today) next = addD(today,1);
+  const end = addD(next,-1);
+  const prevStart = salaries.length>1 ? salaries[salaries.length-2].d : expected(start.getFullYear(), start.getMonth()-1);
+
+  // automatische indeling
+  const recurring = t => {
+    const same = txs.filter(x=>!x.credit && x.name===t.name);
+    if (same.filter(x=>mkey(x.d)===mkey(t.d)).length>1) return false;
+    return same.some(x=>mkey(x.d)!==mkey(t.d) && Math.abs(x.amt-t.amt)<=Math.max(1,t.amt*0.05));
+  };
+  txs.forEach(t => {
+    t.auto = t.own ? 'eigen'
+      : t.credit ? ((t.name===S.salaryName || isToeslag(t)) ? 'in' : 'terug')
+      : t.how==='Incasso' ? 'vast'
+      : recurring(t) ? 'vast' : 'mee';
+    t.why = t.own ? 'Naar of van je eigen rekening, telt nooit mee'
+      : t.how==='Incasso' ? 'Incasso' : t.auto==='vast' ? 'Komt elke maand terug met ongeveer hetzelfde bedrag'
+      : t.how==='Pin' ? 'Pinbetaling' : 'Losse betaling via '+t.how;
+  });
+
+  const inPeriod = t => (t.auto==='in' && isToeslag(t))
+    ? (t.d>=addD(start,-7) && t.d<addD(next,-7))
+    : (t.d>=start && t.d<=end);
+  const per = txs.filter(inPeriod);
+  const inkomsten = per.filter(t=>cat(t)==='in');
+  const vast = per.filter(t=>cat(t)==='vast');
+  const namesNu = new Set(vast.map(t=>t.name));
+  const verwacht = [];
+  txs.filter(t=>t.d>=prevStart && t.d<start && cat(t)==='vast' && !namesNu.has(t.name)).forEach(t=>{
+    namesNu.add(t.name);
+    verwacht.push({...t, id:'exp-'+t.id, d:new Date(t.d.getFullYear(),t.d.getMonth()+1,Math.min(t.d.getDate(),dim(t.d.getFullYear(),t.d.getMonth()+1))), expected:true});
+  });
+  const mee = per.filter(t=>cat(t)==='mee');
+  const vrij = sum(inkomsten) - sum(vast) - sum(verwacht) - (+S.sparen||0);
+
+  const wStart = mondayOf(today), wEnd = addD(wStart,6);
+  const from = maxD(wStart,start), to = minD(wEnd,end);
+  const eerder = sumNet(mee.filter(t=>t.d<from), txs);
+  const dezeWeek = mee.filter(t=>t.d>=from && t.d<=to);
+  const restDagen = days(from,end), weekDagen = days(from,to);
+  const weekBudget = Math.max(0, vrij-eerder) / restDagen * weekDagen;
+  const verbruikt = sumNet(dezeWeek, txs);
+  const bal = (RAW.balances||[]).find(b=>!S.budgetIban || b.iban===S.budgetIban);
+
+  M = {txs, per, inkomsten, vast, verwacht, mee, vrij, start, end, next, today, wStart, wEnd, from, to, eerder, dezeWeek, restDagen, weekDagen,
+       weekBudget, verbruikt, over: weekBudget-verbruikt, dagenOverWeek: days(today,to),
+       totNuUit: eerder+verbruikt, open: per.filter(t=>cat(t)==='open'), saldo: bal ? bal.amount : null};
+}
+function cat(t){
+  if (t.auto==='terug') return S.links[t.id] ? 'verrekend' : S.extraIn.includes(t.id) ? 'in' : 'open';
+  if (t.auto==='in') return 'in';
+  return S.over[t.id] || S.rules[t.name] || t.auto;
+}
+const terugVoor = (t, all) => (all||M.txs).filter(r=>S.links[r.id]===t.id);
+const net = (t, all) => Math.max(0, t.amt - sum(terugVoor(t, all||M.txs)));
+const sumNet = (a, all) => a.reduce((s,t)=>s+net(t,all),0);
+
+// ---------- schermen ----------
+function view(html){ document.getElementById('view').innerHTML = html; }
+function txRow(t){
+  const c = cat(t), plus = t.credit;
+  let tag = t.expected ? '<span class="tag vast">verwacht</span>'
+    : c==='vast' ? '<span class="tag vast">vaste last</span>' : c==='eigen' ? '<span class="tag eigen">eigen rekening</span>'
+    : c==='open' ? '<span class="tag open">nog verrekenen</span>'
+    : c==='verrekend' ? `<span class="tag ok">verrekend met ${esc((M.txs.find(x=>x.id===S.links[t.id])||{}).name||'uitgave')}</span>`
+    : (t.auto==='terug' && c==='in') ? '<span class="tag ok">extra inkomen</span>' : '';
+  const terug = t.expected ? [] : terugVoor(t);
+  if (terug.length) tag = `<span class="tag ok">${eur(sum(terug))} terug</span>`;
+  const bedrag = terug.length ? `<s class="was">${eur(t.amt)}</s>−${eur(net(t))}` : (plus?'+':'−')+eur(t.amt);
+  const staticRow = t.expected || t.auto==='in';
+  return `<button class="tx${staticRow?' static':''}" data-id="${esc(t.id)}">
+    <div class="ico ${plus?'in':c}">${plus?'+':esc(t.name[0].toUpperCase())}</div>
+    <div class="mid"><div class="name">${esc(t.name)}</div><div class="meta">${dag(t.d)} · ${t.how}</div>${tag?'<div>'+tag+'</div>':''}</div>
+    <div class="amt${plus?' plus':''}">${bedrag}</div></button>`;
+}
+function banner(){
+  const out = [];
+  if (DEMO) out.push('<div class="demo">Voorbeeld met verzonnen betalingen</div>');
+  if (RAW.syncError) out.push(`<div class="warn">Bijwerken lukte niet: ${esc(RAW.syncError)}${/expired|401|consent|session/i.test(RAW.syncError)?' <a href="'+connectUrl()+'" target="_blank">Opnieuw koppelen</a>':''}</div>`);
+  if (RAW.validUntil) { const left = Math.round((new Date(RAW.validUntil)-new Date())/864e5);
+    if (left<=14) out.push(`<div class="warn">De koppeling met ING verloopt ${left<=0?'vandaag':'over '+left+' dagen'}. <a href="${connectUrl()}" target="_blank">Opnieuw koppelen</a></div>`); }
+  return out.join('');
+}
+const connectUrl = () => API+'?action=connect&token='+encodeURIComponent(TOKEN);
+
+function vWeek(){
+  const c = M, pct = c.weekBudget ? Math.min(100, c.verbruikt/c.weekBudget*100) : 100;
+  return `${banner()}<header><h1>Deze week</h1><p>${dag(c.wStart)} – ${dag(c.wEnd)}</p></header>
+  <section class="card">
+    <div class="label">Je mag deze week uitgeven</div>
+    <div class="huge">${eur(c.weekBudget)}</div>
+    <div class="meter${c.over<0?' over':''}"><i style="width:${pct}%"></i></div>
+    <div class="mrow">
+      <div><b>${eur(c.verbruikt)}</b><span>al uitgegeven</span></div>
+      <div class="r"><b style="color:${c.over<0?'var(--bad)':'var(--ok)'}">${eur(Math.abs(c.over))}</b><span>${c.over<0?'te veel':'nog over'}</span></div>
+    </div>
+    ${c.over>0?`<span class="pill">± ${eur(c.over/c.dagenOverWeek)} per dag t/m ${c.to<c.wEnd?dag(c.to):'zondag'}</span>`:''}
+  </section>
+  ${c.open.map(t=>`<button class="card refund" data-id="${esc(t.id)}">
+    <div class="ico in">+</div>
+    <div class="mid"><b>${eur(t.amt)} ontvangen</b><div class="meta">${esc(t.name)}</div></div>
+    <span class="go">Verrekenen</span></button>`).join('')}
+  <section class="card mini">
+    <div class="ico">€</div>
+    <div class="mid"><div class="label">Tot je salaris op ${kort(c.next)}</div><b>${eur(c.vrij-c.totNuUit)} vrij</b> <span class="meta">· nog ${days(c.today,c.end)} dagen</span>
+    ${c.saldo!=null?`<div class="meta">Saldo op je rekening: ${eur(c.saldo)}</div>`:''}</div>
+  </section>
+  <details>
+    <summary>Hoe is dit berekend?</summary>
+    <div class="calc">
+      <div><span>Inkomsten deze periode</span><span>${eur(sum(c.inkomsten))}</span></div>
+      <div class="sub"><span>Vaste lasten</span><span>− ${eur(sum(c.vast)+sum(c.verwacht))}</span></div>
+      <div class="sub"><span>Sparen</span><span>− ${eur(+S.sparen||0)}</span></div>
+      <div class="tot"><span>Vrij te besteden</span><span>${eur(c.vrij)}</span></div>
+      <div class="sub"><span>Al uitgegeven vóór deze week</span><span>− ${eur(c.eerder)}</span></div>
+      <div class="tot"><span>Nog te verdelen</span><span>${eur(c.vrij-c.eerder)}</span></div>
+      <div class="sub"><span>Verdeeld over ${c.restDagen} dagen tot ${kort(c.next)}</span><span>${eur((c.vrij-c.eerder)/c.restDagen)} per dag</span></div>
+      <div class="tot"><span>× ${c.weekDagen} dagen deze week</span><span>${eur(c.weekBudget)}</span></div>
+    </div>
+  </details>
+  <div class="sectiontitle"><h2>Uitgegeven deze week</h2><span>${eur(c.verbruikt)}</span></div>
+  <div class="list">${c.dezeWeek.map(txRow).join('') || '<div class="tx static"><div class="meta">Nog niets uitgegeven deze week</div></div>'}</div>
+  <p class="hint">Gaf je te veel uit, dan worden de volgende weken iets krapper. Hield je geld over, dan krijg je de volgende weken iets meer. Tik op een betaling als die eigenlijk een vaste last is.</p>
+  ${updated()}`;
+}
+function updated(){
+  return `<p class="hint" style="text-align:center;margin-top:20px">${RAW.lastSync?'Bijgewerkt '+new Date(RAW.lastSync).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'}):''}
+    ${DEMO?'':` · <a href="#" onclick="load(true);return false">${busy?'Bezig…':'Nu bijwerken'}</a>`}</p>`;
+}
+
+function vPeriode(){
+  const c = M, weeks = []; let ws = mondayOf(c.start);
+  while (ws<=c.end) { const we=addD(ws,6), f=maxD(ws,c.start), t=minD(we,c.end);
+    weeks.push({f,t,spent:sumNet(c.mee.filter(x=>x.d>=f&&x.d<=t)),now:c.today>=f&&c.today<=t,future:f>c.today}); ws=addD(ws,7); }
+  const maxW = Math.max(...weeks.map(w=>w.spent), c.weekBudget, 1);
+  const terug = c.per.filter(t=>t.auto==='terug'), eigen = c.per.filter(t=>cat(t)==='eigen');
+  return `${banner()}<header><h1>Deze periode</h1><p>${dag(c.start)} – ${dag(c.end)} · van salaris tot salaris</p></header>
+  <section class="card"><div class="calc" style="padding:0">
+    <div><span>Inkomsten</span><span>${eur(sum(c.inkomsten))}</span></div>
+    <div class="sub"><span>Vaste lasten</span><span>− ${eur(sum(c.vast)+sum(c.verwacht))}</span></div>
+    <div class="sub"><span>Sparen</span><span>− ${eur(+S.sparen||0)}</span></div>
+    <div class="tot"><span>Vrij te besteden</span><span>${eur(c.vrij)}</span></div>
+    <div class="sub"><span>Al uitgegeven</span><span>− ${eur(c.totNuUit)}</span></div>
+    <div class="tot"><span>Nog vrij tot ${kort(c.next)}</span><span style="color:var(--ok)">${eur(c.vrij-c.totNuUit)}</span></div>
+  </div></section>
+  <div class="sectiontitle"><h2>Per week</h2></div>
+  <div class="list">${weeks.map(w=>`<div class="wk${w.now?' now':''}${w.future?' future':''}"><div class="top"><span>${kort(w.f)} – ${kort(w.t)}${w.now?' · nu':''}</span><span>${w.future?'—':eur(w.spent)}</span></div><div class="bar"><i style="width:${w.spent/maxW*100}%"></i></div></div>`).join('')}</div>
+  <div class="sectiontitle"><h2>Inkomsten</h2><span>${eur(sum(c.inkomsten))}</span></div>
+  <div class="list">${c.inkomsten.map(txRow).join('') || '<div class="tx static"><div class="meta">Nog geen salaris gevonden. Kies je werkgever bij Instellingen.</div></div>'}</div>
+  ${terug.length?`<div class="sectiontitle"><h2>Terugbetalingen</h2></div><div class="list">${terug.map(txRow).join('')}</div>`:''}
+  <div class="sectiontitle"><h2>Vaste lasten</h2><span>${eur(sum(c.vast)+sum(c.verwacht))}</span></div>
+  <div class="list">${c.vast.concat(c.verwacht).map(txRow).join('') || '<div class="tx static"><div class="meta">Geen vaste lasten gevonden</div></div>'}</div>
+  ${c.verwacht.length?'<p class="hint">"Verwacht" zijn vaste lasten van vorige maand die deze periode nog niet zijn afgeschreven. Ze tellen alvast mee, zodat je budget aan het begin van de maand niet te hoog is.</p>':''}
+  ${eigen.length?`<div class="sectiontitle"><h2>Eigen rekening</h2></div><div class="list">${eigen.map(txRow).join('')}</div>`:''}
+  <div class="sectiontitle"><h2>Overige uitgaven</h2><span>${eur(sumNet(c.mee))}</span></div>
+  <div class="list">${c.mee.map(txRow).join('')}</div>`;
+}
+
+function vInst(){
+  const names = [...new Set(M.txs.filter(t=>t.credit && !t.own).map(t=>t.name))];
+  const accs = RAW.accounts||[];
+  const rules = Object.entries(S.rules);
+  const lab = {mee:'telt mee', vast:'vaste last', eigen:'eigen rekening'};
+  return `${banner()}<header><h1>Instellingen</h1></header>
+  <div class="sectiontitle"><h2>Budget</h2></div>
+  <div class="list">
+    <div class="row"><label for="s">Sparen per maand</label><div class="euro">€<input id="s" type="number" inputmode="decimal" value="${+S.sparen||0}"></div></div>
+    <div class="row"><label for="sal">Salaris van</label><select id="sal">${names.map(n=>`<option ${n===S.salaryName?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+    <div class="row"><label for="sd">Salaris komt rond de</label><div class="euro"><input id="sd" type="number" min="1" max="31" value="${S.salaryDay}" style="width:44px">e</div></div>
+    ${accs.length>1?`<div class="row"><label for="acc">Rekening voor budget</label><select id="acc">${accs.map(a=>`<option value="${esc(a.iban)}" ${a.iban===S.budgetIban?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`:''}
+  </div>
+  <p class="hint">Je weekbudget wordt elke week automatisch berekend uit je salaris. Zorgtoeslag telt mee als inkomen.</p>
+  <div class="sectiontitle"><h2>Bank</h2></div>
+  <div class="list">
+    ${accs.map(a=>`<div class="row"><label>${esc(a.name)}</label><div class="val">${esc(a.iban||'')}</div></div>`).join('')}
+    <div class="row"><label>Koppeling geldig tot</label><div class="val">${RAW.validUntil?new Date(RAW.validUntil).toLocaleDateString('nl-NL',{day:'numeric',month:'long'}):'—'}</div></div>
+    <div class="row"><label>Laatst bijgewerkt</label><div class="val">${RAW.lastSync?new Date(RAW.lastSync).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—'}</div></div>
+    ${DEMO?'':`<a class="row" href="${connectUrl()}" target="_blank"><label>Opnieuw koppelen met ING</label><div class="val">›</div></a>`}
+  </div>
+  <div class="sectiontitle"><h2>Onthouden keuzes</h2></div>
+  <div class="list">${rules.length? rules.map(([n,c])=>`<div class="row"><label>${esc(n)}</label><div class="val">${lab[c]||c} <button class="x" data-rule="${esc(n)}">×</button></div></div>`).join('') : '<div class="row"><div class="val">Nog geen eigen keuzes</div></div>'}</div>`;
+}
+
+function render(){
+  if (!M) return;
+  view(tab==='week'?vWeek():tab==='periode'?vPeriode():vInst());
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  const on = (id,fn) => { const el=document.getElementById(id); if(el) el.addEventListener('change',()=>fn(el.value)); };
+  on('s', v=>{ if(+v>=0){ S.sparen=+v; save(); toast('Sparen: '+eur(+v)+' per maand'); }});
+  on('sal', v=>{ S.salaryName=v; S.salaryDay=0; save(); });
+  on('sd', v=>{ if(+v>=1 && +v<=31){ S.salaryDay=+v; save(); }});
+  on('acc', v=>{ S.budgetIban=v; save(); });
+  document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>{ delete S.rules[b.dataset.rule]; save(); });
+}
+
+// ---------- bladen ----------
+let choice=null, pick=null;
+function sheet(html){ const sh=document.getElementById('sheet'); sh.innerHTML='<div class="grab"></div>'+html; sh.classList.add('open'); document.getElementById('scrim').classList.add('open'); return sh; }
+function closeSheet(){ document.getElementById('sheet').classList.remove('open'); document.getElementById('scrim').classList.remove('open'); }
+
+function openTx(t){
+  if (t.auto==='terug') return openRefund(t);
+  choice = cat(t);
+  const sh = sheet(`<h3>${esc(t.name)}</h3><div class="sh-amt">${t.credit?'+':'−'}${eur(t.amt)}</div><div class="sh-meta">${dag(t.d)} · ${t.how}</div>
+  ${t.desc?`<div class="why">${esc(t.desc.slice(0,160))}</div>`:''}
+  <div class="why">Waarom zo ingedeeld: ${S.over[t.id]||S.rules[t.name]?'door jou gekozen':t.why}</div>
+  <div class="seg"><button data-c="mee" class="mee ${choice==='mee'?'on':''}">Telt mee</button><button data-c="vast" class="vast ${choice==='vast'?'on':''}">Vaste last</button><button data-c="eigen" class="eigen ${choice==='eigen'?'on':''}">Eigen rek.</button></div>
+  <label class="check"><input type="checkbox" id="rem" checked> Altijd zo voor ${esc(t.name)}</label>
+  <button class="primary" id="save">Opslaan</button>`);
+  sh.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{choice=b.dataset.c; sh.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));});
+  sh.querySelector('#save').onclick=()=>{
+    delete S.over[t.id];
+    if (sh.querySelector('#rem').checked) { if (choice===t.auto) delete S.rules[t.name]; else S.rules[t.name]=choice; }
+    else if (choice!==(S.rules[t.name]||t.auto)) S.over[t.id]=choice;
+    closeSheet(); save(); toast({mee:'Telt nu mee',vast:'Gemarkeerd als vaste last',eigen:'Telt niet mee (eigen rekening)'}[choice]);
+  };
+}
+function openRefund(t){
+  pick = S.links[t.id] || (S.extraIn.includes(t.id)?'extra':null);
+  const kand = M.txs.filter(x=>cat(x)==='mee' && x.d<=t.d && x.d>=addD(t.d,-30));
+  const voorstel = kand.find(x=>[1,2,3,4,5,6].some(k=>Math.abs(x.amt-t.amt*k)<0.005));
+  if (!pick && voorstel) pick = voorstel.id;
+  const lijst = voorstel ? [voorstel,...kand.filter(x=>x!==voorstel)] : kand;
+  const sh = sheet(`<h3>${esc(t.name)}</h3><div class="sh-amt" style="color:var(--ok)">+${eur(t.amt)}</div>
+  <div class="sh-meta">${dag(t.d)} · ${t.how}</div>${t.desc?`<div class="why">${esc(t.desc.slice(0,160))}</div>`:''}
+  <div class="why">Waar hoort dit geld bij? Kies de uitgave die je hebt voorgeschoten. Die telt dan voor ${eur(t.amt)} minder mee.</div>
+  <div class="pick">${lijst.map(x=>`<button data-p="${esc(x.id)}" class="${pick===x.id?'on':''}"><span><b>${esc(x.name)}</b><small>${dag(x.d)} · ${eur(x.amt)}${x===voorstel?' · voorstel':''}</small></span><i></i></button>`).join('')}
+    <button data-p="extra" class="${pick==='extra'?'on':''}"><span><b>Geen uitgave, telt als extra inkomen</b><small>Bijvoorbeeld een cadeau of iets verkocht</small></span><i></i></button></div>
+  <button class="primary" id="save">Opslaan</button>
+  ${(S.links[t.id]||S.extraIn.includes(t.id))?'<button class="ghost" id="undo">Verrekening ongedaan maken</button>':''}`);
+  sh.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{pick=b.dataset.p; sh.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x===b));});
+  const clear = () => { delete S.links[t.id]; S.extraIn = S.extraIn.filter(i=>i!==t.id); };
+  sh.querySelector('#save').onclick=()=>{
+    clear();
+    if (pick==='extra') { S.extraIn.push(t.id); toast('Telt als extra inkomen'); }
+    else if (pick) { S.links[t.id]=pick; }
+    closeSheet(); save();
+    if (pick && pick!=='extra') { const x=M.txs.find(y=>y.id===pick); if(x) toast(x.name+' telt nu '+eur(net(x))+' mee'); }
+  };
+  const u = sh.querySelector('#undo'); if (u) u.onclick=()=>{ clear(); closeSheet(); save(); toast('Verrekening ongedaan gemaakt'); };
+}
+function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1800); }
+
+document.getElementById('view').addEventListener('click',e=>{
+  const b = e.target.closest('.tx,.refund'); if (!b || b.classList.contains('static')) return;
+  const t = M.txs.find(t=>t.id===b.dataset.id); if (t) openTx(t);
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); window.scrollTo(0,0); });
+document.getElementById('scrim').onclick = closeSheet;
+
+// ---------- voorbeelddata (#demo) ----------
+function demoData(){
+  const T = sod(new Date()), tx = []; let n = 0, seed = 7;
+  const rnd = () => (seed = (seed*9301+49297)%233280)/233280;
+  const add = (d,amount,name,desc,code) => { if (d<=T) tx.push({id:'d'+(n++),date:ymd(d),amount,name,iban:'',desc,code,accIban:'NL00INGB0000000001'}); };
+  const exp = (y,m,day) => { let d=new Date(y,m,day); while(d.getDay()===0||d.getDay()===6) d=addD(d,-1); return d; };
+  for (let k=3; k>=0; k--) {
+    const y=T.getFullYear(), m=T.getMonth()-k;
+    add(exp(y,m,24), 2250, 'Werkgever B.V.', 'Salaris', '');
+    add(new Date(y,m,20), 123, 'Belastingdienst', 'Zorgtoeslag', '');
+    add(new Date(y,m,1), -875, 'Woonstad Rotterdam', 'Huur Incassant ID NL12ZZZ', 'Incasso');
+    add(new Date(y,m,1), -112, 'Vattenfall', 'Termijnbedrag Incassant ID', 'Incasso');
+    add(new Date(y,m,2), -148.25, 'Zilveren Kruis', 'Premie Incassant ID', 'Incasso');
+    add(new Date(y,m,2), -13.99, 'Netflix', 'Incassant ID', 'Incasso');
+    add(new Date(y,m,28), -25, 'Odido', 'Incassant ID', 'Incasso');
+    add(new Date(y,m,3), -29.99, 'Basic-Fit', 'iDEAL lidmaatschap', '');
+    add(new Date(y,m,4), -100, 'Spaarrekening', 'Naar Oranje Spaarrekening', '');
+    const shops=[['Albert Heijn','Pin'],['Jumbo','Pin'],['Kruidvat','Pin'],['bol.com','iDEAL'],['Thuisbezorgd.nl','iDEAL'],['HEMA','Pin'],['Zara','iDEAL']];
+    for (let d=1; d<=dim(y,m); d+=1+Math.floor(rnd()*3)) {
+      const [nm,h]=shops[Math.floor(rnd()*shops.length)];
+      add(new Date(y,m,d), -Math.round((6+rnd()*45)*100)/100, nm, h==='Pin'?'Betaalautomaat Pasvolgnr 001':'iDEAL betaling', '');
+    }
+  }
+  add(addD(T,-4), -70, 'Restaurant Bazar', 'Betaalautomaat Pasvolgnr 001', '');
+  add(addD(T,-1), 35, 'S. de Vries', 'Tikkie Etentje zaterdag', '');
+  return {transactions:tx, accounts:[{iban:'NL00INGB0000000001',name:'Betaalrekening',type:'CACC'}],
+          balances:[{iban:'NL00INGB0000000001',amount:1284.52}], validUntil:new Date(Date.now()+84*864e5).toISOString(),
+          lastSync:new Date().toISOString(), settings:{sparen:100}};
+}
+
+// ---------- start ----------
+if (!DEMO && !API) {
+  view(`<header><h1>Weekbudget</h1></header><section class="card"><b>Nog niet gekoppeld</b>
+  <p class="meta" style="margin-top:6px">Open deze app één keer via de persoonlijke link uit de installatie-instructies. Zet hem daarna op je beginscherm.</p></section>`);
+} else load();
+
+</script>
+</body>
+</html>
