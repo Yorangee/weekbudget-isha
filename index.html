@@ -139,6 +139,12 @@ input,select{-webkit-user-select:text;user-select:text}
 .pick{max-height:none;overflow:visible}
 .danger{background:var(--bad)!important}
 .linkbtn{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+.note{font-size:13px;color:#b4541a;font-weight:600;margin:-6px 0 12px}
+.zoek{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;margin:6px 0 4px;outline:none;-webkit-appearance:none}
+#kand{display:flex;flex-direction:column;gap:8px}
+.pick button.chk i{border-radius:6px}
+.pick button.chk.on i{border:0;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat}
+.selinfo{font-size:13px;color:var(--muted);text-align:center;margin-bottom:2px}
 .pickhead{font-size:13px;color:var(--muted);font-weight:600;margin:10px 4px 0}
 </style>
 </head>
@@ -155,7 +161,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <div class="toast" id="toast"></div>
 <script>
 // ================= Weekbudget – app =================
-const VERSION = '1.3';
+const VERSION = '1.4';
 // Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
 
 // ---------- helpers ----------
@@ -237,6 +243,7 @@ function build(){
     })
     .filter(t => t.d<=today)
     .sort((a,b)=>b.d-a.d);
+  BYID = new Map(txs.map(t=>[t.id,t]));
 
   // salaris
   if (!S.salaryName) {
@@ -290,16 +297,29 @@ function build(){
     verwacht.push({...t, id:'exp-'+t.id, d:new Date(t.d.getFullYear(),t.d.getMonth()+1,Math.min(t.d.getDate(),dim(t.d.getFullYear(),t.d.getMonth()+1))), expected:true});
   });
   const mee = per.filter(t=>cat(t)==='mee');
-  const vrij = sum(inkomsten) - sum(vast) - sum(verwacht) - (+S.sparen||0);
+  const vrij = sum(inkomsten) - sumNet(vast, txs) - sum(verwacht) - (+S.sparen||0);
 
   const wStart = mondayOf(today), wEnd = addD(wStart,6);
   const from = maxD(wStart,start), to = minD(wEnd,end);
   const eerder = sumNet(mee.filter(t=>t.d<from), txs);
   const dezeWeek = mee.filter(t=>t.d>=from && t.d<=to);
   const restDagen = days(from,end), weekDagen = days(from,to);
-  const weekBudget = Math.max(0, vrij-eerder) / restDagen * weekDagen;
   const verbruikt = sumNet(dezeWeek, txs);
   const bal = (RAW.balances||[]).find(b=>!S.budgetIban || b.iban===S.budgetIban);
+
+  // Aansluiten op het saldo: nooit meer budget dan er echt op de rekening staat,
+  // na aftrek van vaste lasten die nog komen en wat er nog gespaard moet worden.
+  const saldo = bal ? bal.amount : null;
+  const naarSpaar = per.filter(t=>cat(t)==='eigen').reduce((s,t)=>s+(t.credit?-t.amt:t.amt),0);
+  const nogTeSparen = Math.max(0, (+S.sparen||0) - Math.max(0, naarSpaar));
+  const nogVast = sum(verwacht);
+  const saldoRuimte = saldo==null ? Infinity : saldo - nogVast - nogTeSparen;
+  let restant = vrij - eerder, begrensd = false;
+  if (saldoRuimte + verbruikt < restant) { restant = saldoRuimte + verbruikt; begrensd = true; }
+  let weekBudget = Math.max(0, restant) / restDagen * weekDagen;
+  if (weekBudget - verbruikt > saldoRuimte) { weekBudget = verbruikt + saldoRuimte; begrensd = true; }
+  weekBudget = Math.max(0, weekBudget);
+  const vrijTot = Math.min(vrij - eerder - verbruikt, saldoRuimte);
 
   // vaste lasten: per ontvanger de laatste betaling en wanneer de volgende verwacht wordt
   const groups = {};
@@ -313,15 +333,21 @@ function build(){
 
   M = {isMonthly, vasteLijst, txs, per, inkomsten, vast, verwacht, mee, vrij, start, end, next, today, wStart, wEnd, from, to, eerder, dezeWeek, restDagen, weekDagen,
        weekBudget, verbruikt, over: weekBudget-verbruikt, dagenOverWeek: days(today,to),
+       restant, begrensd, saldoRuimte, nogVast, nogTeSparen, vrijTot,
        totNuUit: eerder+verbruikt, open: per.filter(t=>cat(t)==='open'), saldo: bal ? bal.amount : null};
 }
 function cat(t){
-  if (t.auto==='terug') return S.links[t.id] ? 'verrekend' : S.extraIn.includes(t.id) ? 'in' : S.ignoreIn.includes(t.id) ? 'genegeerd' : 'open';
+  if (t.auto==='terug') return linksOf(t.id).length ? 'verrekend' : S.extraIn.includes(t.id) ? 'in' : S.ignoreIn.includes(t.id) ? 'genegeerd' : 'open';
   if (t.auto==='in') return 'in';
   return S.over[t.id] || S.rules[t.name] || t.auto;
 }
-const terugVoor = (t, all) => (all||M.txs).filter(r=>S.links[r.id]===t.id);
-const net = (t, all) => Math.max(0, t.amt - sum(terugVoor(t, all||M.txs)));
+// Een terugbetaling kan met één of meer uitgaven verrekend worden; het bedrag wordt naar verhouding verdeeld.
+let BYID = new Map();
+const linksOf = id => { const l = S.links[id]; return !l ? [] : Array.isArray(l) ? l : [l]; };
+const share = (r, t) => { const ts = linksOf(r.id).map(i=>BYID.get(i)).filter(Boolean); const tot = sum(ts); return tot ? r.amt * t.amt / tot : 0; };
+const terugVoor = (t, all) => (all||M.txs).filter(r=>r.auto==='terug' && linksOf(r.id).includes(t.id));
+const terugBedrag = (t, all) => terugVoor(t, all).reduce((s,r)=>s+share(r,t),0);
+const net = (t, all) => Math.max(0, t.amt - terugBedrag(t, all||M.txs));
 const sumNet = (a, all) => a.reduce((s,t)=>s+net(t,all),0);
 
 // ---------- schermen ----------
@@ -331,11 +357,11 @@ function txRow(t){
   let tag = t.expected ? '<span class="tag vast">verwacht</span>'
     : c==='vast' ? (M.isMonthly(t.name) ? '<span class="tag vast">vaste last</span>' : '<span class="tag eigen">jaarlijks / eenmalig</span>') : c==='eigen' ? '<span class="tag eigen">eigen rekening</span>'
     : c==='open' ? '<span class="tag open">nog verrekenen</span>'
-    : c==='verrekend' ? `<span class="tag ok">verrekend met ${esc((M.txs.find(x=>x.id===S.links[t.id])||{}).name||'uitgave')}</span>`
+    : c==='verrekend' ? (()=>{ const ts=linksOf(t.id).map(i=>BYID.get(i)).filter(Boolean); return `<span class="tag ok">verrekend met ${esc((ts[0]||{}).name||'uitgave')}${ts.length>1?' + '+(ts.length-1):''}</span>`; })()
     : (t.auto==='terug' && c==='in') ? '<span class="tag ok">extra inkomen</span>'
     : c==='genegeerd' ? '<span class="tag eigen">telt niet mee</span>' : '';
   const terug = t.expected ? [] : terugVoor(t);
-  if (terug.length) tag = `<span class="tag ok">${eur(sum(terug))} terug</span>`;
+  if (terug.length) tag = `<span class="tag ok">${eur(terugBedrag(t))} terug</span>`;
   const bedrag = terug.length ? `<s class="was">${eur(t.amt)}</s>−${eur(net(t))}` : (plus?'+':'−')+eur(t.amt);
   const staticRow = t.expected || t.auto==='in';
   return `<button class="tx${staticRow?' static':''}" data-id="${esc(t.id)}">
@@ -359,6 +385,7 @@ function vWeek(){
   <section class="card">
     <div class="label">Je mag deze week uitgeven</div>
     <div class="huge">${eur(c.weekBudget)}</div>
+    ${c.begrensd?`<div class="note">Aangepast aan je saldo van ${eur(c.saldo)}</div>`:''}
     <div class="meter${c.over<0?' over':''}"><i style="width:${pct}%"></i></div>
     <div class="mrow">
       <div><b>${eur(c.verbruikt)}</b><span>al uitgegeven</span></div>
@@ -372,7 +399,7 @@ function vWeek(){
     <span class="go">Verrekenen</span></button>`).join('')}
   <section class="card mini">
     <div class="ico">€</div>
-    <div class="mid"><div class="label">Tot je salaris op ${kort(c.next)}</div><b>${eur(c.vrij-c.totNuUit)} vrij</b> <span class="meta">· nog ${days(c.today,c.end)} dagen</span>
+    <div class="mid"><div class="label">Tot je salaris op ${kort(c.next)}</div><b>${eur(c.vrijTot)} vrij</b> <span class="meta">· nog ${days(c.today,c.end)} dagen</span>
     ${c.saldo!=null?`<div class="meta">Saldo op je rekening: ${eur(c.saldo)}</div>`:''}</div>
   </section>
   <details>
@@ -384,7 +411,12 @@ function vWeek(){
       <div class="tot"><span>Vrij te besteden</span><span>${eur(c.vrij)}</span></div>
       <div class="sub"><span>Al uitgegeven vóór deze week</span><span>− ${eur(c.eerder)}</span></div>
       <div class="tot"><span>Nog te verdelen</span><span>${eur(c.vrij-c.eerder)}</span></div>
-      <div class="sub"><span>Verdeeld over ${c.restDagen} dagen tot ${kort(c.next)}</span><span>${eur((c.vrij-c.eerder)/c.restDagen)} per dag</span></div>
+      ${c.saldo!=null?`<div class="sub" style="margin-top:8px"><span>Saldo op je rekening</span><span>${eur(c.saldo)}</span></div>
+      ${c.nogVast?`<div class="sub"><span>Vaste lasten die nog komen</span><span>− ${eur(c.nogVast)}</span></div>`:''}
+      ${c.nogTeSparen?`<div class="sub"><span>Nog te sparen</span><span>− ${eur(c.nogTeSparen)}</span></div>`:''}
+      <div class="tot"><span>Echt beschikbaar</span><span>${eur(c.saldoRuimte)}</span></div>`:''}
+      ${c.begrensd?`<p class="note" style="margin:6px 0">Er staat minder op je rekening dan je budget zegt, dus je weekbudget is verlaagd zodat het past bij je saldo.</p>`:''}
+      <div class="sub"><span>Verdeeld over ${c.restDagen} dagen tot ${kort(c.next)}</span><span>${eur(Math.max(0,c.restant)/c.restDagen)} per dag</span></div>
       <div class="tot"><span>× ${c.weekDagen} dagen deze week</span><span>${eur(c.weekBudget)}</span></div>
     </div>
   </details>
@@ -411,7 +443,8 @@ function vPeriode(){
     <div class="sub"><span>Sparen</span><span>− ${eur(+S.sparen||0)}</span></div>
     <div class="tot"><span>Vrij te besteden</span><span>${eur(c.vrij)}</span></div>
     <div class="sub"><span>Al uitgegeven</span><span>− ${eur(c.totNuUit)}</span></div>
-    <div class="tot"><span>Nog vrij tot ${kort(c.next)}</span><span style="color:var(--ok)">${eur(c.vrij-c.totNuUit)}</span></div>
+    <div class="tot"><span>Nog vrij tot ${kort(c.next)}</span><span style="color:${c.vrijTot<0?'var(--bad)':'var(--ok)'}">${eur(c.vrijTot)}</span></div>
+    ${c.begrensd?`<p class="note" style="margin-top:6px">Begrensd door je saldo van ${eur(c.saldo)}.</p>`:''}
   </div></section>
   <div class="sectiontitle"><h2>Per week</h2></div>
   <div class="list">${weeks.map(w=>`<div class="wk${w.now?' now':''}${w.future?' future':''}"><div class="top"><span>${kort(w.f)} – ${kort(w.t)}${w.now?' · nu':''}</span><span>${w.future?'—':eur(w.spent)}</span></div><div class="bar"><i style="width:${w.spent/maxW*100}%"></i></div></div>`).join('')}</div>
@@ -456,7 +489,7 @@ function vInst(){
 
 function vVast(){
   const c = M, L = c.vasteLijst, perMaand = sum(L);
-  const betaald = sum(c.vast), nogTeGaan = sum(c.verwacht);
+  const betaald = sumNet(c.vast), nogTeGaan = sum(c.verwacht);
   const row = v => `<button class="tx" data-vast="${esc(v.name)}">
       <div class="ico vast">${esc(v.name[0].toUpperCase())}</div>
       <div class="mid"><div class="name">${esc(v.name)}</div><div class="meta">${dag(v.next)} · ${v.tx.how}</div>
@@ -515,34 +548,47 @@ function openTx(t){
   };
 }
 function openRefund(t){
-  pick = S.links[t.id] || (S.extraIn.includes(t.id)?'extra':S.ignoreIn.includes(t.id)?'ignore':null);
-  const kand = M.txs.filter(x=>cat(x)==='mee' && x.d<=t.d && x.d>=addD(t.d,-30));
-  const voorstel = kand.find(x=>[1,2,3,4,5,6].some(k=>Math.abs(x.amt-t.amt*k)<0.005));
-  if (!pick && voorstel) pick = voorstel.id;
-  const opt = x => `<button data-p="${esc(x.id)}" class="${pick===x.id?'on':''}"><span><b>${esc(x.name)}</b><small>${dag(x.d)} · ${eur(x.amt)}${x===voorstel?' · voorstel':''}</small></span><i></i></button>`;
+  const sel = new Set(linksOf(t.id));
+  let mode = S.extraIn.includes(t.id) ? 'extra' : S.ignoreIn.includes(t.id) ? 'ignore' : null;
+  // alle afschrijvingen vanaf 60 dagen vóór de terugbetaling tot vandaag, nieuwste eerst
+  const kand = M.txs.filter(x=>!x.credit && x.d>=addD(t.d,-60));
+  const voorstel = kand.find(x=>x.d<=t.d && [1,2,3,4,5,6].some(k=>Math.abs(x.amt-t.amt*k)<0.005));
+  if (!sel.size && !mode && voorstel) sel.add(voorstel.id);
+  const soort = x => ({vast:' · vaste last', eigen:' · eigen rekening'}[cat(x)] || '');
+  const opt = x => `<button data-p="${esc(x.id)}" data-s="${esc((x.name+' '+eur(x.amt)+' '+dag(x.d)).toLowerCase())}" class="chk ${sel.has(x.id)?'on':''}"><span><b>${esc(x.name)}</b><small>${dag(x.d)} · ${eur(x.amt)}${x===voorstel?' · voorstel':''}${soort(x)}</small></span><i></i></button>`;
   const sh = sheet(`<h3>${esc(t.name)}</h3><div class="sh-amt" style="color:var(--ok)">+${eur(t.amt)}</div>
   <div class="sh-meta">${dag(t.d)} · ${t.how}</div>${t.desc?`<div class="why">${esc(t.desc.slice(0,160))}</div>`:''}
-  <div class="why">Bij welke uitgave hoort dit geld? Die telt dan ${eur(t.amt)} minder mee.</div>
-  <div class="pick">${voorstel?opt(voorstel):''}
-    <button data-p="ignore" class="${pick==='ignore'?'on':''}"><span><b>Niet verrekenen</b><small>Telt nergens mee. Je weekbudget blijft hetzelfde.</small></span><i></i></button>
-    <button data-p="extra" class="${pick==='extra'?'on':''}"><span><b>Telt als extra inkomen</b><small>Bijvoorbeeld een cadeau of iets verkocht. Je weekbudget gaat omhoog.</small></span><i></i></button>
-    ${kand.filter(x=>x!==voorstel).length?'<div class="pickhead">Of verrekenen met een andere uitgave</div>':''}
-    ${kand.filter(x=>x!==voorstel).map(opt).join('')}</div>
-  <div class="foot"><button class="primary" id="save">Opslaan</button>
-  ${(S.links[t.id]||S.extraIn.includes(t.id)||S.ignoreIn.includes(t.id))?'<button class="ghost" id="undo">Terugzetten naar "nog verrekenen"</button>':''}
+  <div class="pick">
+    <button data-m="ignore" class="${mode==='ignore'?'on':''}"><span><b>Niet verrekenen</b><small>Telt nergens mee. Je weekbudget blijft hetzelfde.</small></span><i></i></button>
+    <button data-m="extra" class="${mode==='extra'?'on':''}"><span><b>Telt als extra inkomen</b><small>Bijvoorbeeld een cadeau of iets verkocht. Je weekbudget gaat omhoog.</small></span><i></i></button>
+    <div class="pickhead">Of verrekenen met een of meer uitgaven</div>
+    <input class="zoek" id="zoek" type="search" placeholder="Zoek op naam, bedrag of datum" autocomplete="off">
+    <div id="kand">${voorstel?opt(voorstel):''}${kand.filter(x=>x!==voorstel).map(opt).join('')}</div></div>
+  <div class="foot"><div class="selinfo" id="selinfo"></div><button class="primary" id="save">Opslaan</button>
+  ${(linksOf(t.id).length||S.extraIn.includes(t.id)||S.ignoreIn.includes(t.id))?'<button class="ghost" id="undo">Terugzetten naar "nog verrekenen"</button>':''}
   <button class="ghost" onclick="closeSheet()">Annuleren</button></div>`);
-  sh.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{pick=b.dataset.p; sh.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x===b));});
-  const clear = () => { delete S.links[t.id]; S.extraIn = S.extraIn.filter(i=>i!==t.id); S.ignoreIn = S.ignoreIn.filter(i=>i!==t.id); };
-  sh.querySelector('#save').onclick=()=>{
-    clear();
-    if (!pick) { closeSheet(); return; }
-    if (pick==='extra') { S.extraIn.push(t.id); toast('Telt als extra inkomen'); }
-    else if (pick==='ignore') { S.ignoreIn.push(t.id); toast('Niet verrekend'); }
-    else { S.links[t.id]=pick; }
-    closeSheet(); save();
-    if (pick!=='extra' && pick!=='ignore') { const x=M.txs.find(y=>y.id===pick); if(x) toast(x.name+' telt nu '+eur(net(x))+' mee'); }
+  const paint = () => {
+    sh.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on', b.dataset.m===mode));
+    sh.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on', sel.has(b.dataset.p)));
+    const ts = [...sel].map(i=>BYID.get(i)).filter(Boolean);
+    sh.querySelector('#selinfo').textContent = mode==='ignore' ? 'Wordt niet verrekend' : mode==='extra' ? 'Telt als extra inkomen'
+      : ts.length ? `${ts.length} uitgave${ts.length>1?'n':''} gekozen (${eur(sum(ts))}). ${eur(t.amt)} wordt ${ts.length>1?'naar verhouding verdeeld':'ervan afgetrokken'}.` : 'Kies een of meer uitgaven';
   };
-  const u = sh.querySelector('#undo'); if (u) u.onclick=()=>{ clear(); closeSheet(); save(); toast('Teruggezet'); };
+  sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ mode = mode===b.dataset.m ? null : b.dataset.m; sel.clear(); paint(); });
+  sh.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ const id=b.dataset.p; sel.has(id)?sel.delete(id):sel.add(id); mode=null; paint(); });
+  sh.querySelector('#zoek').oninput = e => { const q = e.target.value.toLowerCase().trim();
+    sh.querySelectorAll('#kand [data-p]').forEach(b=>b.style.display = !q || b.dataset.s.includes(q) ? '' : 'none'); };
+  paint();
+  const clear = () => { delete S.links[t.id]; S.extraIn = S.extraIn.filter(i=>i!==t.id); S.ignoreIn = S.ignoreIn.filter(i=>i!==t.id); };
+  sh.querySelector('#save').onclick = () => {
+    if (!mode && !sel.size) { closeSheet(); return; }
+    clear();
+    if (mode==='extra') { S.extraIn.push(t.id); toast('Telt als extra inkomen'); }
+    else if (mode==='ignore') { S.ignoreIn.push(t.id); toast('Niet verrekend'); }
+    else { S.links[t.id] = [...sel]; toast('Verrekend met '+sel.size+' uitgave'+(sel.size>1?'n':'')); }
+    closeSheet(); save();
+  };
+  const u = sh.querySelector('#undo'); if (u) u.onclick = () => { clear(); closeSheet(); save(); toast('Teruggezet'); };
 }
 function openVast(v){
   const sh = sheet(`<h3>${esc(v.name)}</h3><div class="sh-amt">−${eur(v.amt)} <small class="meta">per maand</small></div>
