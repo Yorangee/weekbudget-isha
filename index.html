@@ -150,6 +150,72 @@ input,select{-webkit-user-select:text;user-select:text}
 .chev.up{transform:rotate(180deg);margin-top:6px}
 .dayhead{font-size:13px;font-weight:600;color:var(--muted);margin:16px 6px 6px}
 .dayhead::first-letter{text-transform:uppercase}
+
+:root{--track2:#ddd5c8;--warnc:#c9781a;--warn-soft:#fbefd9;--bad-soft:#fbe3e1}
+@media (prefers-color-scheme: dark){:root{--track2:#3a3631;--warnc:#e8a54a;--warn-soft:#3a2c14;--bad-soft:#3d1c1a}}
+header h1{font-size:30px}
+.hero{border:2px solid transparent}
+.hero.ok{background:linear-gradient(170deg,var(--ok-soft),var(--card) 55%);border-color:var(--ok-soft)}
+.hero.warn{background:linear-gradient(170deg,var(--warn-soft),var(--card) 55%);border-color:var(--warn-soft)}
+.hero.bad{background:linear-gradient(170deg,var(--bad-soft),var(--card) 55%);border-color:var(--bad-soft)}
+.stitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;margin-bottom:12px}
+.stitle .dot{width:12px;height:12px;border-radius:50%}
+.hero.ok .dot{background:var(--ok)} .hero.warn .dot{background:var(--warnc)} .hero.bad .dot{background:var(--bad)}
+.hero.ok .meter i{background:var(--ok)} .hero.warn .meter i{background:var(--warnc)}
+.hero.bad .huge{color:var(--bad)}
+.meter{position:relative}
+.meter b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink);opacity:.35}
+.hero .mrow{font-size:14px;color:var(--muted)}
+.szin{font-size:15px;margin-top:12px;line-height:1.45}
+.snote{font-size:13px;color:var(--muted);margin-top:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{background:var(--card);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.tiles.in .tile{background:var(--bg)}
+.tile .tl{font-size:13px;color:var(--muted);font-weight:500}
+.tile b{font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tile .ts{font-size:12px;color:var(--muted)}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end}
+.sd{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sval{font-size:11px;color:var(--muted);height:14px;font-variant-numeric:tabular-nums}
+.sbar{position:relative;width:100%;height:84px;background:var(--bg);border-radius:8px;overflow:hidden}
+.sbar i{position:absolute;left:0;right:0;bottom:0;background:var(--accent);border-radius:8px 8px 0 0;opacity:.9}
+.sbar i.hi{background:var(--bad)}
+.sbar b{position:absolute;left:3px;right:3px;border-top:2px dashed var(--ink);opacity:.35}
+.sday{font-size:12px;color:var(--muted);text-transform:capitalize}
+.sd.now .sday{color:var(--ink);font-weight:700}
+.sd.now .sbar{outline:2px solid var(--accent);outline-offset:1px}
+.sd.fut .sbar{opacity:.45} .sd.out{opacity:.35}
+.mini-note{font-size:12px;color:var(--muted);margin-top:10px}
+.mini-note .dash{display:inline-block;width:16px;border-top:2px dashed var(--ink);opacity:.45;vertical-align:middle;margin-right:4px}
+.calc2{padding:2px 0 14px}
+.eq{display:grid;grid-template-columns:22px 1fr auto;gap:6px;padding:7px 0;font-size:15px;font-variant-numeric:tabular-nums;align-items:baseline}
+.eq .t{color:var(--muted);font-weight:700;text-align:center}
+.eq .l{color:var(--ink)}
+.eq.tot{border-top:1px solid var(--line);font-weight:700;margin-top:2px;padding-top:10px}
+.uitleg{font-size:14px;line-height:1.5;color:var(--ink);background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px}
+.blok{background:var(--card);border-radius:20px;margin-top:10px;overflow:hidden}
+.blokkop{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-weight:650;padding:16px 18px;cursor:pointer;text-align:left}
+.blokkop .r{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.blokin{padding:0 10px 10px}
+.blokin .list{background:var(--bg)}
+.blokin .calc2{padding:0 8px 8px}
+.stack{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--track);margin-bottom:12px}
+.stack i{display:block;height:100%}
+.lg{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lg .dot{width:12px;height:12px;border-radius:4px}
+.lg .l{display:flex;flex-direction:column;font-weight:600;font-size:15px}
+.lg .l small{font-weight:400;color:var(--muted);font-size:12px}
+.lg b{font-variant-numeric:tabular-nums}
+.help{font-size:13px;color:var(--muted);padding:0 16px 12px;margin-top:-6px;border-bottom:1px solid var(--line)}
+.list .help:last-child{border-bottom:0}
+.intro b{font-size:17px}
+.intro ol{margin:10px 0 4px 20px;font-size:15px;line-height:1.5}
+.intro li{margin-bottom:6px}
+.rowbtn{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.warn small{display:block;color:var(--muted);font-size:11px;margin-top:4px;word-break:break-word}
+.refund .meta{font-size:13px}
+.ico.open{background:var(--accent-soft);color:var(--accent)}
+
 .pickhead{font-size:13px;color:var(--muted);font-weight:600;margin:10px 4px 0}
 </style>
 </head>
@@ -157,7 +223,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <div class="app"><main id="view"><p class="hint" style="text-align:center;margin-top:40vh">Laden…</p></main></div>
 <nav class="tabs">
   <button data-tab="week" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z" fill="currentColor" stroke="none"/></svg>Deze week</button>
-  <button data-tab="periode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Periode</button>
+  <button data-tab="periode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Tot salaris</button>
   <button data-tab="vast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Vaste lasten</button>
   <button data-tab="inst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Instellingen</button>
 </nav>
@@ -166,7 +232,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <div class="toast" id="toast"></div>
 <script>
 // ================= Weekbudget – app =================
-const VERSION = '1.5';
+const VERSION = '2.0';
 // Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
 
 // ---------- helpers ----------
@@ -369,16 +435,24 @@ const sumNet = (a, all) => a.reduce((s,t)=>s+net(t,all),0);
 
 // ---------- schermen ----------
 function view(html){ document.getElementById('view').innerHTML = html; }
+
+const TAGS = {
+  verwacht: ['vast','komt nog'], vast: ['vast','vaste last'], jaarlijks: ['eigen','jaarlijks of eenmalig'],
+  eigen: ['eigen','eigen rekening'], open: ['open','geld terug?'], extra: ['ok','extra inkomen'], genegeerd: ['eigen','telt niet mee']
+};
+const tagHtml = (k, txt) => `<span class="tag ${TAGS[k][0]}">${txt||TAGS[k][1]}</span>`;
+
 function txRow(t){
   const c = cat(t), plus = t.credit;
-  let tag = t.expected ? '<span class="tag vast">verwacht</span>'
-    : c==='vast' ? (M.isMonthly(t.name) ? '<span class="tag vast">vaste last</span>' : '<span class="tag eigen">jaarlijks / eenmalig</span>') : c==='eigen' ? '<span class="tag eigen">eigen rekening</span>'
-    : c==='open' ? '<span class="tag open">nog verrekenen</span>'
+  let tag = t.expected ? tagHtml('verwacht')
+    : c==='vast' ? tagHtml(M.isMonthly(t.name) ? 'vast' : 'jaarlijks')
+    : c==='eigen' ? tagHtml('eigen')
+    : c==='open' ? tagHtml('open')
     : c==='verrekend' ? (()=>{ const ts=linksOf(t.id).map(i=>BYID.get(i)).filter(Boolean); return `<span class="tag ok">verrekend met ${esc((ts[0]||{}).name||'uitgave')}${ts.length>1?' + '+(ts.length-1):''}</span>`; })()
-    : (t.auto==='terug' && c==='in') ? '<span class="tag ok">extra inkomen</span>'
-    : c==='genegeerd' ? '<span class="tag eigen">telt niet mee</span>' : '';
+    : (t.auto==='terug' && c==='in') ? tagHtml('extra')
+    : c==='genegeerd' ? tagHtml('genegeerd') : '';
   const terug = t.expected ? [] : terugVoor(t);
-  if (terug.length) tag = `<span class="tag ok">${eur(terugBedrag(t))} terug</span>`;
+  if (terug.length) tag = `<span class="tag ok">${eur(terugBedrag(t))} terug gekregen</span>`;
   const bedrag = terug.length ? `<s class="was">${eur(t.amt)}</s>−${eur(net(t))}` : (plus?'+':'−')+eur(t.amt);
   const staticRow = t.expected || t.auto==='in';
   return `<button class="tx${staticRow?' static':''}" data-id="${esc(t.id)}">
@@ -386,62 +460,105 @@ function txRow(t){
     <div class="mid"><div class="name">${esc(t.name)}</div><div class="meta">${dag(t.d)} · ${t.how}</div>${tag?'<div>'+tag+'</div>':''}</div>
     <div class="amt${plus?' plus':''}">${bedrag}</div></button>`;
 }
+const leeg = txt => `<div class="tx static"><div class="meta">${txt}</div></div>`;
+
 function banner(){
   const out = [];
   if (DEMO) out.push('<div class="demo">Voorbeeld met verzonnen betalingen</div>');
-  if (RAW.syncError) out.push(`<div class="warn">Bijwerken lukte niet: ${esc(RAW.syncError)}${/expired|401|consent|session/i.test(RAW.syncError)?' <a href="'+connectUrl()+'" target="_blank">Opnieuw koppelen</a>':''}</div>`);
+  if (RAW.syncError) out.push(`<div class="warn">De nieuwste betalingen konden niet worden opgehaald.${/expired|401|consent|session/i.test(RAW.syncError)?' <a href="'+connectUrl()+'" target="_blank">Opnieuw koppelen met ING</a>':' Probeer het later nog eens.'}<small>${esc(RAW.syncError).slice(0,140)}</small></div>`);
   if (RAW.validUntil) { const left = Math.round((new Date(RAW.validUntil)-new Date())/864e5);
-    if (left<=14) out.push(`<div class="warn">De koppeling met ING verloopt ${left<=0?'vandaag':'over '+left+' dagen'}. <a href="${connectUrl()}" target="_blank">Opnieuw koppelen</a></div>`); }
+    if (left<=14) out.push(`<div class="warn">De koppeling met ING stopt ${left<=0?'vandaag':'over '+left+' dagen'}. <a href="${connectUrl()}" target="_blank">Nu verlengen</a></div>`); }
   return out.join('');
 }
 const connectUrl = () => API+'?action=connect&token='+encodeURIComponent(TOKEN);
 
+// Uitklapbare blokken die open blijven na het opnieuw tekenen
+const openSec = new Set();
+function blok(id, titel, rechts, inhoud, standaardOpen){
+  const open = openSec.has(id) || (standaardOpen && !openSec.has('!'+id));
+  return `<div class="blok${open?' open':''}"><button class="blokkop" onclick="toggleSec('${id}',${open})"><span>${titel}</span><span class="r">${rechts||''}<span class="chev${open?' up':''}">⌄</span></span></button>
+    ${open?`<div class="blokin">${inhoud}</div>`:''}</div>`;
+}
+function toggleSec(id, wasOpen){ if (wasOpen){ openSec.delete(id); openSec.add('!'+id); } else { openSec.add(id); openSec.delete('!'+id); } render(); }
+
+// Status in gewone taal
+function status(c){
+  const verstreken = days(c.from, c.today), pace = c.weekBudget * verstreken / c.weekDagen;
+  if (c.begrensd && c.weekBudget - c.verbruikt <= 0.5) return {k:'bad', titel:'Je rekening is bijna leeg', zin:`Er staat ${eur(c.saldo)} op je rekening${c.nogVast?`, en daar gaan nog ${eur(c.nogVast)} aan vaste lasten vanaf`:''}. Probeer tot je salaris alleen uit te geven wat echt nodig is.`};
+  if (c.over < -0.5) return {k:'bad', titel:'Je zit over je weekbudget', zin:`Je hebt deze week ${eur(-c.over)} meer uitgegeven dan de bedoeling was. De komende weken worden daardoor iets krapper.`};
+  if (c.weekBudget <= 0.5) return {k:'bad', titel:'Er is geen ruimte meer', zin:'Tot je salaris is er geen geld meer vrij om uit te geven, behalve voor wat echt moet.'};
+  if (c.verbruikt > pace*1.15 + 5) return {k:'warn', titel:'Rustig aan deze week', zin:'Je gaat iets sneller dan gepland. Als je de rest van de week minder uitgeeft, kom je goed uit.'};
+  return {k:'ok', titel: c.verbruikt < 1 ? 'Nog niets uitgegeven' : 'Goed bezig!', zin:'Je zit op schema. Zo kom je goed uit tot je salaris.'};
+}
+
+function intro(){
+  if (S.introGezien) return '';
+  return `<section class="card intro"><b>Zo werkt je weekbudget</b>
+    <ol><li>Van je salaris gaan eerst je <b>vaste lasten</b> af, zoals huur en abonnementen, en wat je wilt <b>sparen</b>.</li>
+    <li>Wat overblijft wordt eerlijk verdeeld over de dagen tot je volgende salaris.</li>
+    <li>Zo zie je elke week hoeveel je <b>nog kunt uitgeven</b> aan boodschappen, uit eten, kleding en andere dingen.</li></ol>
+    <button class="primary" onclick="S.introGezien=true;save()">Begrepen</button></section>`;
+}
+
+function dagStrip(c){
+  const perDag = c.weekBudget / c.weekDagen, dagen = [];
+  for (let i=0;i<7;i++){ const d = addD(c.wStart,i);
+    const uit = sumNet(c.mee.filter(t=>sod(t.d).getTime()===d.getTime()));
+    dagen.push({d, uit, toekomst:d>c.today, vandaag:d.getTime()===c.today.getTime(), buiten:d<c.from||d>c.to}); }
+  const max = Math.max(perDag*1.6, ...dagen.map(x=>x.uit), 1);
+  const lijn = perDag/max*100;
+  return `<div class="strip">${dagen.map(x=>`<div class="sd${x.toekomst?' fut':''}${x.vandaag?' now':''}${x.buiten?' out':''}">
+      <div class="sval">${x.uit>=1?'€'+Math.round(x.uit):''}</div>
+      <div class="sbar"><i class="${x.uit>perDag*1.05?'hi':''}" style="height:${x.uit/max*100}%"></i><b style="bottom:${lijn}%"></b></div>
+      <div class="sday">${x.d.toLocaleDateString('nl-NL',{weekday:'short'}).slice(0,2)}</div></div>`).join('')}</div>
+    <p class="mini-note"><span class="dash"></span> streepje = wat je per dag kunt uitgeven (${eur(perDag)})</p>`;
+}
+
+function berekening(c){
+  const r = (teken, label, bedrag, cls) => `<div class="eq ${cls||''}"><span class="t">${teken}</span><span class="l">${label}</span><span class="b">${bedrag}</span></div>`;
+  return `<div class="calc2">
+    ${r('+','Je inkomen (salaris en toeslag)',eur(sum(c.inkomsten)))}
+    ${r('−','Vaste lasten (huur, abonnementen)',eur(sumNet(c.vast)+sum(c.verwacht)))}
+    ${r('−','Sparen',eur(+S.sparen||0))}
+    ${r('=','Vrij te besteden tot je salaris',eur(c.vrij),'tot')}
+    ${r('−','Al uitgegeven vóór deze week',eur(c.eerder))}
+    ${r('=','Nog te verdelen',eur(c.vrij-c.eerder),'tot')}
+    <p class="uitleg">Dat wordt verdeeld over de <b>${c.restDagen} dagen</b> tot je salaris: ongeveer <b>${eur(Math.max(0,c.restant)/c.restDagen)} per dag</b>. Deze week telt ${c.weekDagen} dagen, dus je weekbudget is <b>${eur(c.weekBudget)}</b>.</p>
+    ${c.saldo!=null?`<p class="uitleg">Controle met je rekening: er staat <b>${eur(c.saldo)}</b> op. ${c.nogVast||c.nogTeSparen?`Daar gaat nog ${c.nogVast?eur(c.nogVast)+' aan vaste lasten':''}${c.nogVast&&c.nogTeSparen?' en ':''}${c.nogTeSparen?eur(c.nogTeSparen)+' aan sparen':''} vanaf. `:''}${c.begrensd?`Dat is minder dan je budget, dus je weekbudget is <b>verlaagd</b> zodat je niet meer uitgeeft dan je hebt.`:'Dat klopt met je budget.'}</p>`:''}
+  </div>`;
+}
+
 function vWeek(){
-  const c = M, pct = c.weekBudget ? Math.min(100, c.verbruikt/c.weekBudget*100) : 100;
+  const c = M, s = status(c), pct = c.weekBudget ? Math.min(100, c.verbruikt/c.weekBudget*100) : 100;
+  const pacePct = Math.min(100, days(c.from,c.today)/c.weekDagen*100);
+  const tot = c.to<c.wEnd ? dag(c.to) : 'zondag';
   return `${banner()}<header><h1>Deze week</h1><p>${dag(c.wStart)} – ${dag(c.wEnd)}</p></header>
-  <section class="card">
-    <div class="label">Je mag deze week uitgeven</div>
-    <div class="huge">${eur(c.weekBudget)}</div>
-    ${c.begrensd?`<div class="note">Aangepast aan je saldo van ${eur(c.saldo)}</div>`:''}
-    <div class="meter${c.over<0?' over':''}"><i style="width:${pct}%"></i></div>
-    <div class="mrow">
-      <div><b>${eur(c.verbruikt)}</b><span>al uitgegeven</span></div>
-      <div class="r"><b style="color:${c.over<0?'var(--bad)':'var(--ok)'}">${eur(Math.abs(c.over))}</b><span>${c.over<0?'te veel':'nog over'}</span></div>
-    </div>
-    ${c.over>0?`<span class="pill">± ${eur(c.over/c.dagenOverWeek)} per dag t/m ${c.to<c.wEnd?dag(c.to):'zondag'}</span>`:''}
+  ${intro()}
+  <section class="card hero ${s.k}">
+    <div class="stitle"><span class="dot"></span>${s.titel}</div>
+    <div class="label">${c.over<0?'Te veel uitgegeven':'Je kunt deze week nog uitgeven'}</div>
+    <div class="huge">${eur(Math.abs(Math.max(c.over,-1e9)))}</div>
+    <div class="meter${c.over<0?' over':''}"><i style="width:${pct}%"></i><b style="left:${pacePct}%" title="vandaag"></b></div>
+    <div class="mrow"><span>${eur(c.verbruikt)} uitgegeven</span><span>budget ${eur(c.weekBudget)}</span></div>
+    <p class="szin">${s.zin}${c.over>0.5?` Dat is ongeveer <b>${eur(c.over/c.dagenOverWeek)} per dag</b> tot en met ${tot}.`:''}</p>
+    ${c.begrensd?`<p class="snote">Aangepast aan wat er op je rekening staat (${eur(c.saldo)}).</p>`:''}
   </section>
   ${c.open.map(t=>`<button class="card refund" data-id="${esc(t.id)}">
     <div class="ico in">+</div>
-    <div class="mid"><b>${eur(t.amt)} ontvangen</b><div class="meta">${esc(t.name)}</div></div>
-    <span class="go">Verrekenen</span></button>`).join('')}
-  <section class="card mini">
-    <div class="ico">€</div>
-    <div class="mid"><div class="label">Tot je salaris op ${kort(c.next)}</div><b>${eur(c.vrijTot)} vrij</b> <span class="meta">· nog ${days(c.today,c.end)} dagen</span>
-    ${c.saldo!=null?`<div class="meta">Saldo op je rekening: ${eur(c.saldo)}</div>`:''}</div>
-  </section>
-  <details>
-    <summary>Hoe is dit berekend?</summary>
-    <div class="calc">
-      <div><span>Inkomsten deze periode</span><span>${eur(sum(c.inkomsten))}</span></div>
-      <div class="sub"><span>Vaste lasten</span><span>− ${eur(sum(c.vast)+sum(c.verwacht))}</span></div>
-      <div class="sub"><span>Sparen</span><span>− ${eur(+S.sparen||0)}</span></div>
-      <div class="tot"><span>Vrij te besteden</span><span>${eur(c.vrij)}</span></div>
-      <div class="sub"><span>Al uitgegeven vóór deze week</span><span>− ${eur(c.eerder)}</span></div>
-      <div class="tot"><span>Nog te verdelen</span><span>${eur(c.vrij-c.eerder)}</span></div>
-      ${c.saldo!=null?`<div class="sub" style="margin-top:8px"><span>Saldo op je rekening</span><span>${eur(c.saldo)}</span></div>
-      ${c.nogVast?`<div class="sub"><span>Vaste lasten die nog komen</span><span>− ${eur(c.nogVast)}</span></div>`:''}
-      ${c.nogTeSparen?`<div class="sub"><span>Nog te sparen</span><span>− ${eur(c.nogTeSparen)}</span></div>`:''}
-      <div class="tot"><span>Echt beschikbaar</span><span>${eur(c.saldoRuimte)}</span></div>`:''}
-      ${c.begrensd?`<p class="note" style="margin:6px 0">Er staat minder op je rekening dan je budget zegt, dus je weekbudget is verlaagd zodat het past bij je saldo.</p>`:''}
-      <div class="sub"><span>Verdeeld over ${c.restDagen} dagen tot ${kort(c.next)}</span><span>${eur(Math.max(0,c.restant)/c.restDagen)} per dag</span></div>
-      <div class="tot"><span>× ${c.weekDagen} dagen deze week</span><span>${eur(c.weekBudget)}</span></div>
-    </div>
-  </details>
+    <div class="mid"><b>Je kreeg ${eur(t.amt)} van ${esc(t.name)}</b><div class="meta">Was dit geld terug voor iets dat je had voorgeschoten?</div></div>
+    <span class="go">Bekijk</span></button>`).join('')}
+  <div class="tiles">
+    <div class="tile"><span class="tl">Tot je salaris</span><b>${eur(c.vrijTot)}</b><span class="ts">nog vrij · ${days(c.today,c.end)} dagen</span></div>
+    <div class="tile"><span class="tl">Op je rekening</span><b>${c.saldo!=null?eur(c.saldo):'—'}</b><span class="ts">salaris ${kort(c.next)}</span></div>
+  </div>
+  <div class="sectiontitle"><h2>Per dag</h2></div>
+  <section class="card" style="margin-top:0">${dagStrip(c)}</section>
   <div class="sectiontitle"><h2>Uitgegeven deze week</h2><span>${eur(c.verbruikt)}</span></div>
-  <div class="list">${c.dezeWeek.map(txRow).join('') || '<div class="tx static"><div class="meta">Nog niets uitgegeven deze week</div></div>'}</div>
-  <button class="toggle" onclick="toonAlles=!toonAlles;render()">${toonAlles?'Verberg transacties':'Toon alle transacties'} <span class="chev${toonAlles?' up':''}">⌄</span></button>
+  <div class="list">${c.dezeWeek.map(txRow).join('') || leeg('Nog niets uitgegeven deze week')}</div>
+  <p class="hint">Staat hier iets dat geen gewone uitgave is, zoals huur? Tik erop en kies <b>Vaste last</b>.</p>
+  <button class="toggle" onclick="toonAlles=!toonAlles;render()">${toonAlles?'Verberg alle transacties':'Toon alle transacties'} <span class="chev${toonAlles?' up':''}">⌄</span></button>
   ${toonAlles?alleTransacties():''}
-  <p class="hint">Gaf je te veel uit, dan worden de volgende weken iets krapper. Hield je geld over, dan krijg je de volgende weken iets meer. Tik op een betaling als die eigenlijk een vaste last is.</p>
+  ${blok('calc','Hoe wordt dit berekend?','',berekening(c))}
   ${updated()}`;
 }
 function updated(){
@@ -455,27 +572,31 @@ function vPeriode(){
     weeks.push({f,t,spent:sumNet(c.mee.filter(x=>x.d>=f&&x.d<=t)),now:c.today>=f&&c.today<=t,future:f>c.today}); ws=addD(ws,7); }
   const maxW = Math.max(...weeks.map(w=>w.spent), c.weekBudget, 1);
   const terug = c.per.filter(t=>t.auto==='terug'), eigen = c.per.filter(t=>cat(t)==='eigen');
-  return `${banner()}<header><h1>Deze periode</h1><p>${dag(c.start)} – ${dag(c.end)} · van salaris tot salaris</p></header>
-  <section class="card"><div class="calc" style="padding:0">
-    <div><span>Inkomsten</span><span>${eur(sum(c.inkomsten))}</span></div>
-    <div class="sub"><span>Vaste lasten</span><span>− ${eur(sum(c.vast)+sum(c.verwacht))}</span></div>
-    <div class="sub"><span>Sparen</span><span>− ${eur(+S.sparen||0)}</span></div>
-    <div class="tot"><span>Vrij te besteden</span><span>${eur(c.vrij)}</span></div>
-    <div class="sub"><span>Al uitgegeven</span><span>− ${eur(c.totNuUit)}</span></div>
-    <div class="tot"><span>Nog vrij tot ${kort(c.next)}</span><span style="color:${c.vrijTot<0?'var(--bad)':'var(--ok)'}">${eur(c.vrijTot)}</span></div>
-    ${c.begrensd?`<p class="note" style="margin-top:6px">Begrensd door je saldo van ${eur(c.saldo)}.</p>`:''}
-  </div></section>
-  <div class="sectiontitle"><h2>Per week</h2></div>
-  <div class="list">${weeks.map(w=>`<div class="wk${w.now?' now':''}${w.future?' future':''}"><div class="top"><span>${kort(w.f)} – ${kort(w.t)}${w.now?' · nu':''}</span><span>${w.future?'—':eur(w.spent)}</span></div><div class="bar"><i style="width:${w.spent/maxW*100}%"></i></div></div>`).join('')}</div>
-  <div class="sectiontitle"><h2>Inkomsten</h2><span>${eur(sum(c.inkomsten))}</span></div>
-  <div class="list">${c.inkomsten.map(txRow).join('') || '<div class="tx static"><div class="meta">Nog geen salaris gevonden. Kies je werkgever bij Instellingen.</div></div>'}</div>
-  ${terug.length?`<div class="sectiontitle"><h2>Terugbetalingen</h2></div><div class="list">${terug.map(txRow).join('')}</div>`:''}
-  <div class="sectiontitle"><h2>Vaste lasten</h2><span>${eur(sum(c.vast)+sum(c.verwacht))}</span></div>
-  <div class="list">${c.vast.concat(c.verwacht).map(txRow).join('') || '<div class="tx static"><div class="meta">Geen vaste lasten gevonden</div></div>'}</div>
-  ${c.verwacht.length?'<p class="hint">"Verwacht" zijn vaste lasten van vorige maand die deze periode nog niet zijn afgeschreven. Ze tellen alvast mee, zodat je budget aan het begin van de maand niet te hoog is.</p>':''}
-  ${eigen.length?`<div class="sectiontitle"><h2>Eigen rekening</h2></div><div class="list">${eigen.map(txRow).join('')}</div>`:''}
-  <div class="sectiontitle"><h2>Overige uitgaven</h2><span>${eur(sumNet(c.mee))}</span></div>
-  <div class="list">${c.mee.map(txRow).join('')}</div>`;
+  const inkomen = sum(c.inkomsten), vast = sumNet(c.vast)+sum(c.verwacht), spaar = +S.sparen||0, uit = c.totNuUit;
+  const vrij = Math.max(0, inkomen - vast - spaar - uit), teVeel = Math.max(0, vast + spaar + uit - inkomen);
+  const basis = Math.max(inkomen, vast+spaar+uit, 1);
+  const seg = (v, kleur) => v>0 ? `<i style="width:${v/basis*100}%;background:${kleur}"></i>` : '';
+  const leg = (kleur, label, v, uitleg) => `<div class="lg"><span class="dot" style="background:${kleur}"></span><span class="l">${label}<small>${uitleg}</small></span><b>${eur(v)}</b></div>`;
+  return `${banner()}<header><h1>Tot je salaris</h1><p>${dag(c.start)} – ${dag(c.end)} · nog ${days(c.today,c.end)} dagen</p></header>
+  <section class="card">
+    <div class="label">Je inkomen deze maand</div>
+    <div class="huge" style="margin-bottom:12px">${eur(inkomen)}</div>
+    <div class="label" style="margin-bottom:8px">Waar gaat het naartoe?</div>
+    <div class="stack">${seg(vast,'var(--vast)')}${seg(spaar,'var(--ok)')}${seg(uit,'var(--accent)')}${seg(vrij,'var(--track2)')}${seg(teVeel,'var(--bad)')}</div>
+    ${leg('var(--vast)','Vaste lasten',vast,'huur, energie, abonnementen')}
+    ${leg('var(--ok)','Sparen',spaar,'wat je opzij zet')}
+    ${leg('var(--accent)','Uitgegeven',uit,'boodschappen, uit eten, kleding…')}
+    ${teVeel?leg('var(--bad)','Te veel',teVeel,'meer dan je inkomen'):leg('var(--track2)','Nog vrij',c.vrijTot,'om uit te geven tot je salaris')}
+    ${c.begrensd?`<p class="snote">"Nog vrij" is aangepast aan je saldo van ${eur(c.saldo)}.</p>`:''}
+  </section>
+  <div class="sectiontitle"><h2>Uitgegeven per week</h2></div>
+  <div class="list">${weeks.map(w=>`<div class="wk${w.now?' now':''}${w.future?' future':''}"><div class="top"><span>${kort(w.f)} – ${kort(w.t)}${w.now?' · deze week':''}</span><span>${w.future?'—':eur(w.spent)}</span></div><div class="bar"><i style="width:${w.spent/maxW*100}%"></i></div></div>`).join('')}</div>
+  <div class="sectiontitle"><h2>Details</h2></div>
+  ${blok('ink','Inkomen',eur(inkomen), `<div class="list">${c.inkomsten.map(txRow).join('') || leeg('Nog geen salaris gevonden. Kies je werkgever bij Instellingen.')}</div>`)}
+  ${blok('vst','Vaste lasten',eur(vast), `<div class="list">${c.vast.concat(c.verwacht).map(txRow).join('') || leeg('Geen vaste lasten gevonden')}</div>${c.verwacht.length?'<p class="hint">"Komt nog" zijn vaste lasten van vorige maand die nog niet zijn afgeschreven. Ze tellen alvast mee, zodat je niet te veel uitgeeft.</p>':''}`)}
+  ${blok('uit','Uitgaven',eur(uit), `<div class="list">${c.mee.map(txRow).join('') || leeg('Nog geen uitgaven')}</div>`)}
+  ${terug.length?blok('trg','Geld terug gekregen',eur(sum(terug)), `<div class="list">${terug.map(txRow).join('')}</div>`):''}
+  ${eigen.length?blok('eig','Naar of van je eigen rekening','', `<div class="list">${eigen.map(txRow).join('')}</div><p class="hint">Bijvoorbeeld naar je spaarrekening. Telt nergens mee.</p>`):''}`;
 }
 
 function vInst(){
@@ -483,51 +604,56 @@ function vInst(){
   const accs = RAW.accounts||[];
   const rules = Object.entries(S.rules);
   const lab = {mee:'telt mee', vast:'vaste last', eigen:'eigen rekening'};
+  const help = txt => `<div class="help">${txt}</div>`;
   return `${banner()}<header><h1>Instellingen</h1></header>
-  <div class="sectiontitle"><h2>Budget</h2></div>
+  <div class="sectiontitle"><h2>Je budget</h2></div>
   <div class="list">
     <div class="row"><label for="s">Sparen per maand</label><div class="euro">€<input id="s" type="number" inputmode="decimal" value="${+S.sparen||0}"></div></div>
+    ${help('Dit bedrag zet je elke maand opzij. Het telt niet mee voor je weekbudget.')}
     <div class="row"><label for="sal">Salaris van</label><select id="sal">${names.map(n=>`<option ${n===S.salaryName?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
     <div class="row"><label for="sd">Salaris komt rond de</label><div class="euro"><input id="sd" type="number" min="1" max="31" value="${S.salaryDay}" style="width:44px">e</div></div>
+    ${help('Je budget loopt van salaris tot salaris. Zorgtoeslag telt mee als inkomen.')}
     ${accs.length>1?`<div class="row"><label for="acc">Rekening voor budget</label><select id="acc">${accs.map(a=>`<option value="${esc(a.iban)}" ${a.iban===S.budgetIban?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`:''}
   </div>
-  <p class="hint">Je weekbudget wordt elke week automatisch berekend uit je salaris. Zorgtoeslag telt mee als inkomen.</p>
-  <div class="sectiontitle"><h2>Bank</h2></div>
+  <div class="sectiontitle"><h2>Koppeling met ING</h2></div>
   <div class="list">
     ${accs.map(a=>`<div class="row"><label>${esc(a.name)}</label><div class="val">${esc(a.iban||'')}</div></div>`).join('')}
-    <div class="row"><label>Koppeling geldig tot</label><div class="val">${RAW.validUntil?new Date(RAW.validUntil).toLocaleDateString('nl-NL',{day:'numeric',month:'long'}):'—'}</div></div>
+    <div class="row"><label>Geldig tot</label><div class="val">${RAW.validUntil?new Date(RAW.validUntil).toLocaleDateString('nl-NL',{day:'numeric',month:'long'}):'—'}</div></div>
     <div class="row"><label>Laatst bijgewerkt</label><div class="val">${RAW.lastSync?new Date(RAW.lastSync).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—'}</div></div>
-    ${DEMO?'':`<a class="row" href="${connectUrl()}" target="_blank"><label>Opnieuw koppelen met ING</label><div class="val">›</div></a>`}
+    ${DEMO?'':`<a class="row" href="${connectUrl()}" target="_blank"><label>Koppeling verlengen</label><div class="val">›</div></a>`}
   </div>
+  <div class="sectiontitle"><h2>Wat de app heeft onthouden</h2></div>
+  <div class="list">${rules.length? rules.map(([n,c])=>`<div class="row"><label>${esc(n)}</label><div class="val">${lab[c]||c} <button class="x" data-rule="${esc(n)}" aria-label="Vergeten">×</button></div></div>`).join('') : '<div class="row"><div class="meta">Nog niets. Als je bij een betaling iets verandert, onthoudt de app dat hier.</div></div>'}</div>
   ${Object.keys(S.notMonthly).length?`<div class="sectiontitle"><h2>Verwijderd uit vaste lasten</h2></div>
   <div class="list">${Object.keys(S.notMonthly).map(n=>`<div class="row"><label>${esc(n)}</label><div class="val"><button class="linkbtn" data-restore="${esc(n)}">Terugzetten</button></div></div>`).join('')}</div>`:''}
-  <div class="sectiontitle"><h2>Onthouden keuzes</h2></div>
-  <div class="list">${rules.length? rules.map(([n,c])=>`<div class="row"><label>${esc(n)}</label><div class="val">${lab[c]||c} <button class="x" data-rule="${esc(n)}">×</button></div></div>`).join('') : '<div class="row"><div class="val">Nog geen eigen keuzes</div></div>'}</div>
+  <div class="list" style="margin-top:22px"><button class="row rowbtn" onclick="S.introGezien=false;tab='week';save()"><label>Uitleg opnieuw tonen</label><div class="val">›</div></button></div>
   <p class="hint" style="text-align:center;margin-top:24px">Weekbudget versie ${VERSION}</p>`;
 }
 
 function vVast(){
   const c = M, L = c.vasteLijst, perMaand = sum(L);
   const betaald = sumNet(c.vast), nogTeGaan = sum(c.verwacht);
+  const voor = L.filter(v=>v.next<=c.end), na = L.filter(v=>v.next>c.end);
   const row = v => `<button class="tx" data-vast="${esc(v.name)}">
       <div class="ico vast">${esc(v.name[0].toUpperCase())}</div>
-      <div class="mid"><div class="name">${esc(v.name)}</div><div class="meta">${dag(v.next)} · ${v.tx.how}</div>
-      <div><span class="tag ${v.next<=c.end?'vast':'eigen'}">${v.next<=c.end?'nog deze periode':'volgende periode'}</span></div></div>
+      <div class="mid"><div class="name">${esc(v.name)}</div><div class="meta">verwacht ${dag(v.next)} · ${v.tx.how}</div></div>
       <div class="amt">−${eur(v.amt)}</div></button>`;
-  return `${banner()}<header><h1>Vaste lasten</h1><p>Tellen niet mee voor je weekbudget</p></header>
+  return `${banner()}<header><h1>Vaste lasten</h1><p>Betalingen die elke maand terugkomen</p></header>
   <section class="card">
-    <div class="label">Vaste lasten per maand</div>
-    <div class="huge" style="margin-bottom:10px">${eur(perMaand)}</div>
-    <div class="mrow">
-      <div><b>${eur(betaald)}</b><span>al betaald deze periode</span></div>
-      <div class="r"><b>${eur(nogTeGaan)}</b><span>nog te gaan tot ${kort(c.next)}</span></div>
+    <div class="label">Elke maand vast</div>
+    <div class="huge" style="margin-bottom:12px">${eur(perMaand)}</div>
+    <div class="tiles in">
+      <div class="tile"><span class="tl">Al betaald</span><b>${eur(betaald)}</b><span class="ts">sinds je salaris</span></div>
+      <div class="tile"><span class="tl">Komt nog</span><b>${eur(nogTeGaan)}</b><span class="ts">vóór ${kort(c.next)}</span></div>
     </div>
+    <p class="szin" style="margin-top:12px">Dit geld is al "bezet". Het telt daarom niet mee voor je weekbudget.</p>
   </section>
-  <div class="sectiontitle"><h2>Komende vaste lasten</h2><span>${L.length}</span></div>
-  <div class="list">${L.map(row).join('') || '<div class="tx static"><div class="meta">Nog geen vaste lasten gevonden</div></div>'}</div>
-  <div class="sectiontitle"><h2>Al betaald deze periode</h2><span>${eur(betaald)}</span></div>
-  <div class="list">${c.vast.map(txRow).join('') || '<div class="tx static"><div class="meta">Nog niets betaald deze periode</div></div>'}</div>
-  <p class="hint">Alleen betalingen die elke maand terugkomen staan hier. De verwachte datum is de datum van vorige maand. Tik op een vaste last om hem te verwijderen.</p>`;
+  <div class="sectiontitle"><h2>Komt nog vóór je salaris</h2><span>${voor.length?eur(sum(voor)):''}</span></div>
+  <div class="list">${voor.map(row).join('') || leeg('Niets meer. Alles voor deze maand is betaald.')}</div>
+  <div class="sectiontitle"><h2>Na je salaris</h2><span>${na.length?eur(sum(na)):''}</span></div>
+  <div class="list">${na.map(row).join('') || leeg('Nog niets bekend')}</div>
+  ${blok('vbt','Al betaald sinds je salaris',eur(betaald), `<div class="list">${c.vast.map(txRow).join('') || leeg('Nog niets betaald')}</div>`)}
+  <p class="hint">Staat hier iets dat niet elke maand terugkomt? Tik erop om het te verwijderen.</p>`;
 }
 
 function render(){
@@ -551,19 +677,24 @@ function closeSheet(){ document.getElementById('sheet').classList.remove('open')
 function openTx(t){
   if (t.auto==='terug') return openRefund(t);
   choice = cat(t);
+  const keuzes = [
+    ['mee','Gewone uitgave','Telt mee voor je weekbudget. Bijvoorbeeld boodschappen, uit eten of kleding.'],
+    ['vast','Vaste last','Komt elke maand terug, zoals huur, energie of een abonnement. Telt niet mee voor je weekbudget.'],
+    ['eigen','Naar eigen rekening','Bijvoorbeeld geld naar je spaarrekening. Telt nergens mee.']];
   const sh = sheet(`<h3>${esc(t.name)}</h3><div class="sh-amt">${t.credit?'+':'−'}${eur(t.amt)}</div><div class="sh-meta">${dag(t.d)} · ${t.how}</div>
   ${t.desc?`<div class="why">${esc(t.desc.slice(0,160))}</div>`:''}
-  <div class="why">Waarom zo ingedeeld: ${S.over[t.id]||S.rules[t.name]?'door jou gekozen':t.why}</div>
-  <div class="seg"><button data-c="mee" class="mee ${choice==='mee'?'on':''}">Telt mee</button><button data-c="vast" class="vast ${choice==='vast'?'on':''}">Vaste last</button><button data-c="eigen" class="eigen ${choice==='eigen'?'on':''}">Eigen rek.</button></div>
-  <label class="check"><input type="checkbox" id="rem" checked> Altijd zo voor ${esc(t.name)}</label>
+  <div class="pickhead">Wat voor betaling is dit?</div>
+  <div class="pick">${keuzes.map(([k,titel,uitleg])=>`<button data-c="${k}" class="${choice===k?'on':''}"><span><b>${titel}</b><small>${uitleg}</small></span><i></i></button>`).join('')}</div>
+  <label class="check"><input type="checkbox" id="rem" checked> Onthoud dit voor alle betalingen aan ${esc(t.name)}</label>
+  <p class="mini-note" style="margin-top:6px">${S.over[t.id]||S.rules[t.name]?'Dit heb je eerder zelf gekozen.':'De app had dit ingedeeld omdat: '+esc(t.why.toLowerCase())+'.'}</p>
   <div class="foot"><button class="primary" id="save">Opslaan</button>
   <button class="ghost" onclick="closeSheet()">Annuleren</button></div>`);
-  sh.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{choice=b.dataset.c; sh.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));});
+  sh.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{choice=b.dataset.c; sh.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));});
   sh.querySelector('#save').onclick=()=>{
     delete S.over[t.id];
     if (sh.querySelector('#rem').checked) { if (choice===t.auto) delete S.rules[t.name]; else S.rules[t.name]=choice; }
     else if (choice!==(S.rules[t.name]||t.auto)) S.over[t.id]=choice;
-    closeSheet(); save(); toast({mee:'Telt nu mee',vast:'Gemarkeerd als vaste last',eigen:'Telt niet mee (eigen rekening)'}[choice]);
+    closeSheet(); save(); toast({mee:'Telt mee voor je weekbudget',vast:'Opgeslagen als vaste last',eigen:'Telt nergens mee'}[choice]);
   };
 }
 function openRefund(t){
@@ -575,12 +706,12 @@ function openRefund(t){
   if (!sel.size && !mode && voorstel) sel.add(voorstel.id);
   const soort = x => ({vast:' · vaste last', eigen:' · eigen rekening'}[cat(x)] || '');
   const opt = x => `<button data-p="${esc(x.id)}" data-s="${esc((x.name+' '+eur(x.amt)+' '+dag(x.d)).toLowerCase())}" class="chk ${sel.has(x.id)?'on':''}"><span><b>${esc(x.name)}</b><small>${dag(x.d)} · ${eur(x.amt)}${x===voorstel?' · voorstel':''}${soort(x)}</small></span><i></i></button>`;
-  const sh = sheet(`<h3>${esc(t.name)}</h3><div class="sh-amt" style="color:var(--ok)">+${eur(t.amt)}</div>
+  const sh = sheet(`<h3>Geld ontvangen van ${esc(t.name)}</h3><div class="sh-amt" style="color:var(--ok)">+${eur(t.amt)}</div>
   <div class="sh-meta">${dag(t.d)} · ${t.how}</div>${t.desc?`<div class="why">${esc(t.desc.slice(0,160))}</div>`:''}
   <div class="pick">
-    <button data-m="ignore" class="${mode==='ignore'?'on':''}"><span><b>Niet verrekenen</b><small>Telt nergens mee. Je weekbudget blijft hetzelfde.</small></span><i></i></button>
-    <button data-m="extra" class="${mode==='extra'?'on':''}"><span><b>Telt als extra inkomen</b><small>Bijvoorbeeld een cadeau of iets verkocht. Je weekbudget gaat omhoog.</small></span><i></i></button>
-    <div class="pickhead">Of verrekenen met een of meer uitgaven</div>
+    <button data-m="ignore" class="${mode==='ignore'?'on':''}"><span><b>Gewoon laten staan</b><small>Telt nergens mee. Je weekbudget verandert niet.</small></span><i></i></button>
+    <button data-m="extra" class="${mode==='extra'?'on':''}"><span><b>Extra geld om uit te geven</b><small>Bijvoorbeeld een cadeau of iets dat je verkocht hebt. Je weekbudget gaat omhoog.</small></span><i></i></button>
+    <div class="pickhead">Of: dit was geld terug voor…</div><p class="mini-note" style="margin:0 4px 4px">Kies de uitgave(n) die je had voorgeschoten. Die tellen dan minder mee.</p>
     <input class="zoek" id="zoek" type="search" placeholder="Zoek op naam, bedrag of datum" autocomplete="off">
     <div id="kand">${voorstel?opt(voorstel):''}${kand.filter(x=>x!==voorstel).map(opt).join('')}</div></div>
   <div class="foot"><div class="selinfo" id="selinfo"></div><button class="primary" id="save">Opslaan</button>
@@ -683,7 +814,7 @@ function demoData(){
   add(addD(T,-4), -70, 'Restaurant Bazar', 'Betaalautomaat Pasvolgnr 001', '');
   add(addD(T,-1), 35, 'S. de Vries', 'Tikkie Etentje zaterdag', '');
   return {transactions:tx, accounts:[{iban:'NL00INGB0000000001',name:'Betaalrekening',type:'CACC'}],
-          balances:[{iban:'NL00INGB0000000001',amount:1284.52}], validUntil:new Date(Date.now()+84*864e5).toISOString(),
+          balances:[{iban:'NL00INGB0000000001',amount:Math.round((650+tx.reduce((a,t)=>a+t.amount,0))*100)/100}], validUntil:new Date(Date.now()+84*864e5).toISOString(),
           lastSync:new Date().toISOString(), settings:{sparen:100}};
 }
 
