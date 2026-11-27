@@ -216,6 +216,7 @@ header h1{font-size:30px}
 .refund .meta{font-size:13px}
 .ico.open{background:var(--accent-soft);color:var(--accent)}
 
+.hero-link{display:block;width:100%;margin-top:12px;border:0;background:var(--card);color:var(--accent);font:inherit;font-size:14px;font-weight:600;text-align:left;padding:12px 14px;border-radius:12px;cursor:pointer}
 .pickhead{font-size:13px;color:var(--muted);font-weight:600;margin:10px 4px 0}
 </style>
 </head>
@@ -232,7 +233,7 @@ header h1{font-size:30px}
 <div class="toast" id="toast"></div>
 <script>
 // ================= Weekbudget – app =================
-const VERSION = '2.2';
+const VERSION = '2.3';
 // Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
 
 // ---------- helpers ----------
@@ -384,10 +385,10 @@ function build(){
 
   const wStart = mondayOf(today), wEnd = addD(wStart,6);
   const from = maxD(wStart,start), to = minD(wEnd,end);
-  const eerder = sumNet(mee.filter(t=>t.d<from), txs);
-  const dezeWeek = mee.filter(t=>t.d>=from && t.d<=to);
-  const restDagen = days(from,end), weekDagen = days(from,to);
-  const verbruikt = sumNet(dezeWeek, txs);
+  let eerder = sumNet(mee.filter(t=>t.d<from), txs);
+  let dezeWeek = mee.filter(t=>t.d>=from && t.d<=to);
+  let restDagen = days(from,end), weekDagen = days(from,to);
+  let verbruikt = sumNet(dezeWeek, txs);
   const bal = (RAW.balances||[]).find(b=>!S.budgetIban || b.iban===S.budgetIban);
 
   // Aansluiten op het saldo: nooit meer budget dan er echt op de rekening staat,
@@ -402,7 +403,24 @@ function build(){
   let weekBudget = Math.max(0, restant) / restDagen * weekDagen;
   if (weekBudget - verbruikt > saldoRuimte) { weekBudget = verbruikt + saldoRuimte; begrensd = true; }
   weekBudget = Math.max(0, weekBudget);
-  const vrijTot = Math.min(vrij - eerder - verbruikt, saldoRuimte);
+  let vrijTot = Math.min(vrij - eerder - verbruikt, saldoRuimte);
+
+  // Opnieuw beginnen: na een grote eenmalige uitgave (bijv. schulden aflossen) rekent de app
+  // tot het volgende salaris alleen met wat er nu op de rekening staat. Betalingen tot en met
+  // de dag van opnieuw beginnen tellen niet meer mee (het saldo bevat ze al).
+  const reset = S.resetFrom ? parseD(S.resetFrom) : null;
+  const resetActief = !!(reset && reset >= start && reset <= end && saldo != null);
+  if (resetActief) {
+    const van = maxD(from, reset);
+    dezeWeek = dezeWeek.filter(t=>t.d>reset);
+    verbruikt = sumNet(dezeWeek, txs);
+    eerder = 0;
+    restDagen = days(van, end); weekDagen = days(van, to);
+    restant = saldoRuimte + verbruikt;
+    weekBudget = Math.max(0, restant) / restDagen * weekDagen;
+    begrensd = false;
+    vrijTot = saldoRuimte;
+  }
 
   // vaste lasten: per ontvanger de laatste betaling en wanneer de volgende verwacht wordt
   const groups = {};
@@ -416,7 +434,7 @@ function build(){
 
   M = {isMonthly, vasteLijst, txs, per, inkomsten, vast, verwacht, mee, vrij, start, end, next, today, wStart, wEnd, from, to, eerder, dezeWeek, restDagen, weekDagen,
        weekBudget, verbruikt, over: weekBudget-verbruikt, dagenOverWeek: days(today,to),
-       restant, begrensd, saldoRuimte, nogVast, nogTeSparen, vrijTot,
+       restant, begrensd, saldoRuimte, nogVast, nogTeSparen, vrijTot, reset, resetActief,
        totNuUit: eerder+verbruikt, open: per.filter(t=>cat(t)==='open'), saldo: bal ? bal.amount : null};
 }
 function cat(t){
@@ -516,6 +534,14 @@ function dagStrip(c){
 
 function berekening(c){
   const r = (teken, label, bedrag, cls) => `<div class="eq ${cls||''}"><span class="t">${teken}</span><span class="l">${label}</span><span class="b">${bedrag}</span></div>`;
+  if (c.resetActief) return `<div class="calc2">
+    <p class="uitleg" style="margin:0 0 8px">Je bent opnieuw begonnen op <b>${dag(c.reset)}</b>. Vanaf dan rekent de app alleen met wat er op je rekening staat.</p>
+    ${r('','Op je rekening',eur(c.saldo))}
+    ${r('−','Vaste lasten die nog komen',eur(c.nogVast))}
+    ${r('−','Nog te sparen',eur(c.nogTeSparen))}
+    ${r('=','Nog vrij tot je salaris',eur(c.saldoRuimte),'tot')}
+    <p class="uitleg">${c.verbruikt>0?`Samen met wat je sinds het opnieuw beginnen al uitgaf (${eur(c.verbruikt)}) is dat ${eur(c.restant)}. `:''}Dat wordt verdeeld over de <b>${c.restDagen} ${c.restDagen===1?'dag':'dagen'}</b> tot je salaris: ongeveer <b>${eur(Math.max(0,c.restant)/c.restDagen)} per dag</b>. Voor de rest van deze week (${c.weekDagen} ${c.weekDagen===1?'dag':'dagen'}) is dat <b>${eur(c.weekBudget)}</b>.</p>
+  </div>`;
   return `<div class="calc2">
     ${r('+','Je inkomen (salaris en toeslag)',eur(sum(c.inkomsten)))}
     ${r('−','Vaste lasten (huur, abonnementen)',eur(sumNet(c.vast)+sum(c.verwacht)))}
@@ -542,6 +568,8 @@ function vWeek(){
     <div class="mrow"><span>${eur(c.verbruikt)} uitgegeven</span><span>budget ${eur(c.weekBudget)}</span></div>
     <p class="szin">${s.zin}${c.over>0.5?` Dat is ongeveer <b>${eur(c.over/c.dagenOverWeek)} per dag</b> tot en met ${tot}.`:''}</p>
     ${c.begrensd?`<p class="snote">Aangepast aan wat er op je rekening staat (${eur(c.saldo)}).</p>`:''}
+    ${c.resetActief?`<p class="snote">Opnieuw begonnen op ${dag(c.reset)}.</p>`:''}
+    ${!c.resetActief && c.saldo!=null && c.over < -0.5 ? `<button class="hero-link" onclick="openReset()">Grote uitgave gedaan, zoals schulden afbetalen? Opnieuw beginnen vanaf vandaag ›</button>`:''}
   </section>
   ${c.open.map(t=>`<button class="card refund" data-id="${esc(t.id)}">
     <div class="ico in">+</div>
@@ -575,8 +603,18 @@ function vPeriode(){
   const basis = Math.max(inkomen, vast+spaar+uit, 1);
   const seg = (v, kleur) => v>0 ? `<i style="width:${v/basis*100}%;background:${kleur}"></i>` : '';
   const leg = (kleur, label, v, uitleg) => `<div class="lg"><span class="dot" style="background:${kleur}"></span><span class="l">${label}<small>${uitleg}</small></span><b>${eur(v)}</b></div>`;
-  return `${banner()}<header><h1>Deze maand</h1><p>Van salaris tot salaris · ${kort(c.start)} – ${kort(c.end)}</p></header>
-  <section class="card">
+  const sindsReset = c.resetActief ? sumNet(c.mee.filter(t=>t.d>c.reset)) : 0;
+  const kaart = c.resetActief ? `<section class="card">
+    <div class="label">Je bent opnieuw begonnen op ${dag(c.reset)}</div>
+    <div class="huge" style="margin-bottom:12px">${eur(c.vrijTot)}</div>
+    <p class="szin" style="margin-top:0">is er nog vrij om uit te geven tot je salaris op ${kort(c.next)}. De app rekent tot dan met wat er op je rekening staat.</p>
+    <div class="tiles in">
+      <div class="tile"><span class="tl">Op je rekening</span><b>${eur(c.saldo)}</b><span class="ts">nu</span></div>
+      <div class="tile"><span class="tl">Uitgegeven</span><b>${eur(sindsReset)}</b><span class="ts">sinds ${kort(c.reset)}</span></div>
+    </div>
+    <p class="snote">Bij je volgende salaris rekent de app weer gewoon vanaf je salaris.</p>
+  </section>` : null;
+  const normaal = `  <section class="card">
     <div class="label">Je inkomen deze maand</div>
     <div class="huge" style="margin-bottom:12px">${eur(inkomen)}</div>
     <div class="label" style="margin-bottom:8px">Waar gaat het naartoe?</div>
@@ -586,7 +624,9 @@ function vPeriode(){
     ${leg('var(--accent)','Uitgegeven',uit,'boodschappen, uit eten, kleding…')}
     ${teVeel?leg('var(--bad)','Te veel',teVeel,'meer dan je inkomen'):leg('var(--track2)','Nog vrij',c.vrijTot,'om uit te geven tot je salaris')}
     ${c.begrensd?`<p class="snote">"Nog vrij" is aangepast aan je saldo van ${eur(c.saldo)}.</p>`:''}
-  </section>
+  </section>`;
+  return `${banner()}<header><h1>Deze maand</h1><p>Van salaris tot salaris · ${kort(c.start)} – ${kort(c.end)}</p></header>
+  ${kaart || normaal}
   <div class="sectiontitle"><h2>Uitgegeven per week</h2></div>
   <div class="list">${weeks.map(w=>`<div class="wk${w.now?' now':''}${w.future?' future':''}"><div class="top"><span>${kort(w.f)} – ${kort(w.t)}${w.now?' · deze week':''}</span><span>${w.future?'—':eur(w.spent)}</span></div><div class="bar"><i style="width:${w.spent/maxW*100}%"></i></div></div>`).join('')}</div>
   <div class="sectiontitle"><h2>Details</h2></div>
@@ -612,6 +652,13 @@ function vInst(){
     <div class="row"><label for="sd">Salaris komt rond de</label><div class="euro"><input id="sd" type="number" min="1" max="31" value="${S.salaryDay}" style="width:44px">e</div></div>
     ${help('Je budget loopt van salaris tot salaris. Zorgtoeslag telt mee als inkomen.')}
     ${accs.length>1?`<div class="row"><label for="acc">Rekening voor budget</label><select id="acc">${accs.map(a=>`<option value="${esc(a.iban)}" ${a.iban===S.budgetIban?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`:''}
+  </div>
+  <div class="sectiontitle"><h2>Opnieuw beginnen</h2></div>
+  <div class="list">
+    ${M.resetActief
+      ? `<div class="row"><label>Opnieuw begonnen op</label><div class="val">${dag(M.reset)}</div></div><button class="row rowbtn" onclick="S.resetFrom='';save();toast('Ongedaan gemaakt')"><label>Ongedaan maken</label><div class="val">›</div></button>`
+      : `<button class="row rowbtn" onclick="openReset()"><label>Opnieuw beginnen vanaf vandaag</label><div class="val">›</div></button>`}
+    ${help('Handig na een grote eenmalige uitgave, zoals schulden afbetalen. De app rekent dan tot je volgende salaris alleen met wat er op je rekening staat.')}
   </div>
   <div class="sectiontitle"><h2>Koppeling met ING</h2></div>
   <div class="list">
@@ -737,6 +784,19 @@ function openRefund(t){
     closeSheet(); save();
   };
   const u = sh.querySelector('#undo'); if (u) u.onclick = () => { clear(); closeSheet(); save(); toast('Teruggezet'); };
+}
+function openReset(){
+  const c = M;
+  const sh = sheet(`<h3>Opnieuw beginnen vanaf vandaag?</h3>
+  <p class="szin">Handig als je een grote eenmalige uitgave hebt gedaan, zoals schulden afbetalen. Dan wil je niet dat die je weekbudget de rest van de maand op nul zet.</p>
+  <div class="uitleg"><b>Wat er gebeurt:</b><br>
+  • Wat je tot en met vandaag hebt uitgegeven, telt niet meer mee.<br>
+  • De app rekent tot je salaris op ${kort(c.next)} met wat er nu op je rekening staat: <b>${eur(c.saldo)}</b>${c.nogVast?`, min ${eur(c.nogVast)} aan vaste lasten die nog komen`:''}${c.nogTeSparen?` en ${eur(c.nogTeSparen)} sparen`:''}.<br>
+  • Bij je volgende salaris gaat alles weer zoals normaal.</div>
+  <p class="mini-note">Je kunt dit altijd ongedaan maken bij Instellingen.</p>
+  <div class="foot"><button class="primary" id="ok">Opnieuw beginnen</button>
+  <button class="ghost" onclick="closeSheet()">Annuleren</button></div>`);
+  sh.querySelector('#ok').onclick = () => { S.resetFrom = ymd(M.today); closeSheet(); save(); toast('Je begint opnieuw vanaf vandaag'); };
 }
 function openVast(v){
   const sh = sheet(`<h3>${esc(v.name)}</h3><div class="sh-amt">−${eur(v.amt)} <small class="meta">per maand</small></div>
