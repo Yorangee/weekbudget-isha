@@ -217,6 +217,16 @@ header h1{font-size:30px}
 .ico.open{background:var(--accent-soft);color:var(--accent)}
 
 .hero-link{display:block;width:100%;margin-top:12px;border:0;background:var(--card);color:var(--accent);font:inherit;font-size:14px;font-weight:600;text-align:left;padding:12px 14px;border-radius:12px;cursor:pointer}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;margin-top:14px}
+.fl small{font-weight:400;color:var(--muted);font-size:12px}
+.fl input[type=text],.fl select{width:100%;max-width:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px 12px;font:inherit;font-weight:400;font-size:16px;outline:none;-webkit-appearance:none}
+.fl .euro{align-self:flex-start;border:1.5px solid var(--line);padding:8px 10px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.found{margin-top:12px;background:var(--ok-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5}
+.found:empty{display:none}
+.found b{display:block;color:var(--ok);margin-bottom:2px}
+.op-afschrift{margin-top:8px;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.danger-t{color:var(--bad)!important}
 .pickhead{font-size:13px;color:var(--muted);font-weight:600;margin:10px 4px 0}
 </style>
 </head>
@@ -233,7 +243,7 @@ header h1{font-size:30px}
 <div class="toast" id="toast"></div>
 <script>
 // ================= Weekbudget – app =================
-const VERSION = '2.3';
+const VERSION = '2.4';
 // Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
 
 // ---------- helpers ----------
@@ -362,11 +372,19 @@ function build(){
       : t.how==='Pin' ? 'Pinbetaling' : 'Losse betaling via '+t.how;
   });
 
+  // Zelf toegevoegde vaste lasten: herkend aan een woord uit naam/omschrijving en ongeveer het bedrag
+  const handmatig = S.manualVast || [];
+  txs.forEach(t => {
+    const m = handmatig.find(m => lijktOp(t, m));
+    t.manual = m || null; t.vkey = m ? 'm:'+m.id : t.name;
+    if (m) { t.auto = 'vast'; t.why = 'Herkend als je vaste last "'+m.label+'"'; }
+  });
+
   // Echte (maandelijkse) vaste lasten: dezelfde ontvanger in minstens twee opeenvolgende maanden.
   // Een jaarlijkse of eenmalige incasso telt dus niet als maandelijkse vaste last.
   const vastMonths = {};
-  txs.filter(t=>!t.credit && cat(t)==='vast').forEach(t=>(vastMonths[t.name]=vastMonths[t.name]||new Set()).add(mkey(t.d)));
-  const isMonthly = name => !S.notMonthly[name] && !!vastMonths[name] && [...vastMonths[name]].some(k=>vastMonths[name].has(k+1));
+  txs.filter(t=>!t.credit && cat(t)==='vast').forEach(t=>(vastMonths[t.vkey]=vastMonths[t.vkey]||new Set()).add(mkey(t.d)));
+  const isMonthly = key => String(key).startsWith('m:') || (!S.notMonthly[key] && !!vastMonths[key] && [...vastMonths[key]].some(k=>vastMonths[key].has(k+1)));
 
   const inPeriod = t => (t.auto==='in' && isToeslag(t))
     ? (t.d>=addD(start,-7) && t.d<addD(next,-7))
@@ -374,11 +392,20 @@ function build(){
   const per = txs.filter(inPeriod);
   const inkomsten = per.filter(t=>cat(t)==='in');
   const vast = per.filter(t=>cat(t)==='vast');
-  const namesNu = new Set(vast.map(t=>t.name));
+  const namesNu = new Set(vast.map(t=>t.vkey));
   const verwacht = [];
-  txs.filter(t=>t.d>=prevStart && t.d<start && cat(t)==='vast' && isMonthly(t.name) && !namesNu.has(t.name)).forEach(t=>{
-    namesNu.add(t.name);
-    verwacht.push({...t, id:'exp-'+t.id, d:new Date(t.d.getFullYear(),t.d.getMonth()+1,Math.min(t.d.getDate(),dim(t.d.getFullYear(),t.d.getMonth()+1))), expected:true});
+  txs.filter(t=>t.d>=prevStart && t.d<start && cat(t)==='vast' && isMonthly(t.vkey) && !namesNu.has(t.vkey)).forEach(t=>{
+    namesNu.add(t.vkey);
+    verwacht.push({...t, name: t.manual ? t.manual.label : t.name, id:'exp-'+t.id, d:new Date(t.d.getFullYear(),t.d.getMonth()+1,Math.min(t.d.getDate(),dim(t.d.getFullYear(),t.d.getMonth()+1))), expected:true});
+  });
+  handmatig.forEach(m => {
+    const key = 'm:'+m.id; if (namesNu.has(key)) return;
+    const op = (y,mm) => new Date(y, mm, Math.min(m.day||1, dim(y,mm)));
+    let d = op(start.getFullYear(), start.getMonth());
+    if (d < start) d = op(start.getFullYear(), start.getMonth()+1);
+    if (d > end) return;
+    namesNu.add(key);
+    verwacht.push({id:'man-'+m.id, d, amt:+m.amt||0, credit:false, name:m.label, how:'Zelf toegevoegd', desc:'', expected:true, auto:'vast', vkey:key, manual:m, why:''});
   });
   const mee = per.filter(t=>cat(t)==='mee');
   const vrij = sum(inkomsten) - sumNet(vast, txs) - sum(verwacht) - (+S.sparen||0);
@@ -424,13 +451,17 @@ function build(){
 
   // vaste lasten: per ontvanger de laatste betaling en wanneer de volgende verwacht wordt
   const groups = {};
-  txs.filter(t=>!t.credit && cat(t)==='vast' && isMonthly(t.name)).forEach(t=>(groups[t.name]=groups[t.name]||[]).push(t));
-  const vasteLijst = Object.entries(groups).map(([name,list])=>{
-    list.sort((a,b)=>b.d-a.d); const last = list[0];
-    let k = 1, nxt;
-    do { const y=last.d.getFullYear(), m=last.d.getMonth()+k; nxt = new Date(y, m, Math.min(last.d.getDate(), dim(y,m))); k++; } while (nxt<=today);
-    return {name, amt:last.amt, last:last.d, next:nxt, tx:last};
-  }).filter(v=>days(v.last,today)<=62).sort((a,b)=>a.next-b.next);
+  txs.filter(t=>!t.credit && cat(t)==='vast' && isMonthly(t.vkey)).forEach(t=>(groups[t.vkey]=groups[t.vkey]||[]).push(t));
+  const volgende = (van, dagNr) => { let k = 0, nxt;
+    do { const y=van.getFullYear(), m=van.getMonth()+k; nxt = new Date(y, m, Math.min(dagNr, dim(y,m))); k++; } while (nxt<=today || nxt<=van);
+    return nxt; };
+  const vasteLijst = Object.entries(groups).map(([key,list])=>{
+    list.sort((a,b)=>b.d-a.d); const last = list[0], m = last.manual;
+    return {key, name: m ? m.label : key, amt: m && m.amt ? +m.amt : last.amt, last:last.d, next:volgende(last.d, m && m.day ? m.day : last.d.getDate()), tx:last, manual:m};
+  }).filter(v=>v.manual || days(v.last,today)<=62);
+  handmatig.forEach(m => { if (groups['m:'+m.id]) return;
+    vasteLijst.push({key:'m:'+m.id, name:m.label, amt:+m.amt||0, last:null, next:volgende(addD(today,-1), m.day||1), tx:null, manual:m}); });
+  vasteLijst.sort((a,b)=>a.next-b.next);
 
   M = {isMonthly, vasteLijst, txs, per, inkomsten, vast, verwacht, mee, vrij, start, end, next, today, wStart, wEnd, from, to, eerder, dezeWeek, restDagen, weekDagen,
        weekBudget, verbruikt, over: weekBudget-verbruikt, dagenOverWeek: days(today,to),
@@ -440,10 +471,16 @@ function build(){
 function cat(t){
   if (t.auto==='terug') return linksOf(t.id).length ? 'verrekend' : S.extraIn.includes(t.id) ? 'in' : S.ignoreIn.includes(t.id) ? 'genegeerd' : 'open';
   if (t.auto==='in') return 'in';
+  if (t.manual && !S.over[t.id]) return 'vast';
   return S.over[t.id] || S.rules[t.name] || t.auto;
 }
 // Een terugbetaling kan met één of meer uitgaven verrekend worden; het bedrag wordt naar verhouding verdeeld.
 let BYID = new Map();
+function lijktOp(t, m){
+  if (t.credit || !m.match) return false;
+  const tekst = (t.name+' '+t.desc).toLowerCase();
+  return tekst.includes(m.match.toLowerCase().trim()) && (!m.amt || Math.abs(t.amt - m.amt) <= Math.max(1, m.amt*0.15));
+}
 const linksOf = id => { const l = S.links[id]; return !l ? [] : Array.isArray(l) ? l : [l]; };
 const share = (r, t) => { const ts = linksOf(r.id).map(i=>BYID.get(i)).filter(Boolean); const tot = sum(ts); return tot ? r.amt * t.amt / tot : 0; };
 const terugVoor = (t, all) => (all||M.txs).filter(r=>r.auto==='terug' && linksOf(r.id).includes(t.id));
@@ -463,7 +500,7 @@ const tagHtml = (k, txt) => `<span class="tag ${TAGS[k][0]}">${txt||TAGS[k][1]}<
 function txRow(t){
   const c = cat(t), plus = t.credit;
   let tag = t.expected ? tagHtml('verwacht')
-    : c==='vast' ? tagHtml(M.isMonthly(t.name) ? 'vast' : 'jaarlijks')
+    : c==='vast' ? (t.manual ? tagHtml('vast', 'vaste last: '+esc(t.manual.label)) : tagHtml(M.isMonthly(t.vkey||t.name) ? 'vast' : 'jaarlijks'))
     : c==='eigen' ? tagHtml('eigen')
     : c==='open' ? tagHtml('open')
     : c==='verrekend' ? (()=>{ const ts=linksOf(t.id).map(i=>BYID.get(i)).filter(Boolean); return `<span class="tag ok">verrekend met ${esc((ts[0]||{}).name||'uitgave')}${ts.length>1?' + '+(ts.length-1):''}</span>`; })()
@@ -679,9 +716,9 @@ function vVast(){
   const c = M, L = c.vasteLijst, perMaand = sum(L);
   const betaald = sumNet(c.vast), nogTeGaan = sum(c.verwacht);
   const voor = L.filter(v=>v.next<=c.end), na = L.filter(v=>v.next>c.end);
-  const row = v => `<button class="tx" data-vast="${esc(v.name)}">
-      <div class="ico vast">${esc(v.name[0].toUpperCase())}</div>
-      <div class="mid"><div class="name">${esc(v.name)}</div><div class="meta">verwacht ${dag(v.next)} · ${v.tx.how}</div></div>
+  const row = v => `<button class="tx" data-vast="${esc(v.key)}">
+      <div class="ico vast">${esc((v.name||'?')[0].toUpperCase())}</div>
+      <div class="mid"><div class="name">${esc(v.name)}</div><div class="meta">verwacht ${dag(v.next)}${v.tx?' · '+v.tx.how:''}</div>${v.manual?'<div><span class="tag eigen">zelf toegevoegd</span></div>':''}</div>
       <div class="amt">−${eur(v.amt)}</div></button>`;
   return `${banner()}<header><h1>Vaste lasten</h1><p>Betalingen die elke maand terugkomen</p></header>
   <section class="card">
@@ -693,12 +730,13 @@ function vVast(){
     </div>
     <p class="szin" style="margin-top:12px">Dit geld is al "bezet". Het telt daarom niet mee voor je weekbudget.</p>
   </section>
+  <button class="toggle" onclick="openManual()">+ Vaste last toevoegen</button>
   <div class="sectiontitle"><h2>Komt nog vóór je salaris</h2><span>${voor.length?eur(sum(voor)):''}</span></div>
   <div class="list">${voor.map(row).join('') || leeg('Niets meer. Alles voor deze maand is betaald.')}</div>
   <div class="sectiontitle"><h2>Na je salaris</h2><span>${na.length?eur(sum(na)):''}</span></div>
   <div class="list">${na.map(row).join('') || leeg('Nog niets bekend')}</div>
   ${blok('vbt','Al betaald sinds je salaris',eur(betaald), `<div class="list">${c.vast.map(txRow).join('') || leeg('Nog niets betaald')}</div>`)}
-  <p class="hint">Staat hier iets dat niet elke maand terugkomt? Tik erop om het te verwijderen.</p>`;
+  <p class="hint">Staat hier iets dat niet elke maand terugkomt? Tik erop om het te verwijderen. Mist er iets, zoals een Tikkie die je elke maand betaalt? Kies dan <b>Vaste last toevoegen</b>.</p>`;
 }
 
 function render(){
@@ -785,6 +823,57 @@ function openRefund(t){
   };
   const u = sh.querySelector('#undo'); if (u) u.onclick = () => { clear(); closeSheet(); save(); toast('Teruggezet'); };
 }
+function openManual(bestaand){
+  const nieuw = !bestaand;
+  const m = bestaand ? {...bestaand} : {id: Date.now().toString(36), label:'', amt:'', day:'', match:''};
+  const recent = M.txs.filter(t=>!t.credit && t.d>=addD(M.today,-60)).slice(0,60);
+  const sh = sheet(`<h3>${nieuw?'Vaste last toevoegen':'Vaste last aanpassen'}</h3>
+  <p class="szin" style="margin-top:4px">Voor iets dat elke maand terugkomt, maar dat de app niet vanzelf herkent. Bijvoorbeeld een Tikkie voor een gedeeld abonnement.</p>
+  ${nieuw?`<label class="fl">Snel invullen vanaf een betaling (mag ook leeg)<select id="mv-pick"><option value="">Kies een betaling…</option>${recent.map(t=>`<option value="${esc(t.id)}">${kort(t.d)} · ${esc(t.name)} · ${eur(t.amt)}</option>`).join('')}</select></label><div class="op-afschrift" id="mv-desc" hidden></div>`:''}
+  <label class="fl">Naam<input id="mv-label" type="text" placeholder="Bijvoorbeeld YouTube Premium" value="${esc(m.label)}" autocomplete="off"></label>
+  <div class="frow"><label class="fl">Bedrag per maand<span class="euro">€<input id="mv-amt" type="number" inputmode="decimal" step="0.01" value="${m.amt}"></span></label>
+  <label class="fl">Rond de<span class="euro"><input id="mv-day" type="number" inputmode="numeric" min="1" max="31" value="${m.day}" style="width:44px">e</span></label></div>
+  <label class="fl">Herkennen aan<input id="mv-match" type="text" placeholder="Bijvoorbeeld de naam van de persoon" value="${esc(m.match)}" autocomplete="off"><small>Een woord dat op je afschrift staat, in de naam of in de omschrijving. De app zoekt naar betalingen met dit woord en ongeveer dit bedrag.</small></label>
+  <div class="found" id="mv-found"></div>
+  <div class="foot"><button class="primary" id="mv-save">Opslaan</button>
+  ${nieuw?'':'<button class="ghost danger-t" id="mv-del">Verwijderen</button>'}
+  <button class="ghost" onclick="closeSheet()">Annuleren</button></div>`);
+  const $ = id => sh.querySelector('#'+id);
+  const lees = () => ({...m, label:$('mv-label').value.trim(), amt:parseFloat(String($('mv-amt').value).replace(',','.'))||0,
+                       day:parseInt($('mv-day').value)||0, match:$('mv-match').value.trim()});
+  const toon = () => {
+    const x = lees();
+    if (!x.match) { $('mv-found').innerHTML = ''; return; }
+    const hits = M.txs.filter(t=>lijktOp(t, x));
+    $('mv-found').innerHTML = hits.length
+      ? `<b>${hits.length} ${hits.length===1?'betaling':'betalingen'} herkend</b>${hits.slice(0,3).map(t=>`<div>${kort(t.d)} · ${esc(t.name)} · ${eur(t.amt)}</div>`).join('')}`
+      : 'Nog geen betaling gevonden met dit woord en ongeveer dit bedrag. Dat is niet erg: de app herkent hem vanaf de volgende keer.';
+  };
+  ['mv-label','mv-amt','mv-day','mv-match'].forEach(id=>$(id).addEventListener('input', toon));
+  const pick = $('mv-pick');
+  if (pick) pick.onchange = () => {
+    const t = BYID.get(pick.value); if (!t) return;
+    const tikkie = /tikkie|betaalverzoek/i.test(t.name+' '+t.desc);
+    if (!$('mv-label').value) $('mv-label').value = tikkie ? '' : t.name;
+    $('mv-amt').value = t.amt.toFixed(2);
+    $('mv-day').value = t.d.getDate();
+    if (!$('mv-match').value) $('mv-match').value = /tikkie/i.test(t.name) ? '' : t.name;
+    const d = $('mv-desc'); d.hidden = false;
+    d.innerHTML = `Op je afschrift staat: <b>${esc(t.name)}</b>${t.desc?' · '+esc(t.desc.slice(0,120)):''}`;
+    toon();
+  };
+  toon();
+  $('mv-save').onclick = () => {
+    const x = lees();
+    if (!x.label || !x.match || !x.amt) { toast('Vul een naam, bedrag en woord in'); return; }
+    if (!x.day) x.day = 1;
+    S.manualVast = (S.manualVast||[]).filter(v=>v.id!==x.id).concat([x]);
+    closeSheet(); save(); toast(x.label+' staat bij je vaste lasten');
+  };
+  const del = $('mv-del');
+  if (del) del.onclick = () => { S.manualVast = (S.manualVast||[]).filter(v=>v.id!==m.id); closeSheet(); save(); toast('Verwijderd'); };
+}
+
 function openReset(){
   const c = M;
   const sh = sheet(`<h3>Opnieuw beginnen vanaf vandaag?</h3>
@@ -799,20 +888,21 @@ function openReset(){
   sh.querySelector('#ok').onclick = () => { S.resetFrom = ymd(M.today); closeSheet(); save(); toast('Je begint opnieuw vanaf vandaag'); };
 }
 function openVast(v){
+  if (v.manual) return openManual(v.manual);
   const sh = sheet(`<h3>${esc(v.name)}</h3><div class="sh-amt">−${eur(v.amt)} <small class="meta">per maand</small></div>
   <div class="sh-meta">Laatst betaald ${dag(v.last)} · verwacht ${dag(v.next)}</div>
   <div class="why">Staat dit hier onterecht, bijvoorbeeld een jaarlijkse betaling? Verwijder het dan uit de vaste lasten. Het telt dan ook niet meer mee als verwachte uitgave.</div>
   <div class="foot"><button class="primary danger" id="del">Verwijderen uit vaste lasten</button>
   <button class="ghost" id="edit">Indeling van de betaling wijzigen</button>
   <button class="ghost" onclick="closeSheet()">Annuleren</button></div>`);
-  sh.querySelector('#del').onclick = () => { S.notMonthly[v.name] = true; closeSheet(); save(); toast(v.name+' verwijderd uit vaste lasten'); };
+  sh.querySelector('#del').onclick = () => { S.notMonthly[v.key] = true; closeSheet(); save(); toast(v.name+' verwijderd uit vaste lasten'); };
   sh.querySelector('#edit').onclick = () => openTx(v.tx);
 }
 function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1800); }
 
 document.getElementById('view').addEventListener('click',e=>{
   const b = e.target.closest('.tx,.refund'); if (!b || b.classList.contains('static')) return;
-  if (b.dataset.vast) { const v = M.vasteLijst.find(v=>v.name===b.dataset.vast); if (v) openVast(v); return; }
+  if (b.dataset.vast) { const v = M.vasteLijst.find(v=>v.key===b.dataset.vast); if (v) openVast(v); return; }
   const t = M.txs.find(t=>t.id===b.dataset.id); if (t) openTx(t);
 });
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); window.scrollTo(0,0); });
@@ -862,6 +952,7 @@ function demoData(){
     add(new Date(y,m,28), -25, 'Odido', 'Incassant ID', 'Incasso');
     add(new Date(y,m,3), -29.99, 'Basic-Fit', 'iDEAL lidmaatschap', '');
     add(new Date(y,m,4), -100, 'Spaarrekening', 'Naar Oranje Spaarrekening', '');
+    add(new Date(y,m,6), -5, 'Tikkie', 'Tikkie ID 0012'+m+' YouTube Premium J. Bakker', '');
     const shops=[['Albert Heijn','Pin'],['Jumbo','Pin'],['Kruidvat','Pin'],['bol.com','iDEAL'],['Thuisbezorgd.nl','iDEAL'],['HEMA','Pin'],['Zara','iDEAL']];
     for (let d=1; d<=dim(y,m); d+=1+Math.floor(rnd()*3)) {
       const [nm,h]=shops[Math.floor(rnd()*shops.length)];
