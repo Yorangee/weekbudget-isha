@@ -318,11 +318,11 @@ header h1{display:flex;align-items:center;gap:10px}
 .found b{color:var(--accent)}
 
 /* potjes */
-.pot{display:block;width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;padding:14px 16px;cursor:pointer}
-.pot:last-child{border-bottom:0}
-.pot .top{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
-.pot .pn{font-weight:650;color:var(--ink);font-size:16px}
-.pot b{color:var(--ink)} .pot b.bad{color:var(--bad)}
+.potrij{display:block;width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;padding:14px 16px;cursor:pointer}
+.potrij:last-child{border-bottom:0}
+.potrij .top{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
+.potrij .pn{font-weight:650;color:var(--ink);font-size:16px}
+.potrij b{color:var(--ink)} .potrij b.bad{color:var(--bad)}
 .pbar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin:8px 0 6px}
 .pbar i{display:block;height:100%;background:var(--sun);border-radius:5px}
 .pbar i.hi{background:var(--bad)}
@@ -355,7 +355,7 @@ header h1{display:flex;align-items:center;gap:10px}
 <div class="toast" id="toast"></div>
 <script>
 // ================= Weekbudget – app =================
-const VERSION = '3.3';
+const VERSION = '3.6';
 // Leest de koppeling uit de link: #api=<web-app URL>&t=<token>   (of #demo voor voorbeelddata)
 
 // ---------- helpers ----------
@@ -398,22 +398,31 @@ function alleTransacties(){
 }
 let S = {sparen:0, rules:{}, over:{}, links:{}, extraIn:[], naam:'Aïsha', ignoreIn:[], notMonthly:{}, pots:[], potTx:{}, salaryName:'', salaryDay:0, budgetIban:''};
 
-async function load(sync){
-  busy = true; if (M) render();
+// Eigen IP-adres opvragen, zodat de bank weet dat ze zelf de app gebruikt (dan geldt de limiet van 4 keer per dag niet)
+async function eigenIp(){
+  try { const c = new AbortController(); setTimeout(()=>c.abort(), 3000);
+        const r = await fetch('https://api.ipify.org?format=json', {signal:c.signal}); return (await r.json()).ip || ''; }
+  catch(e){ return ''; }
+}
+async function load(sync, stil){
+  busy = true; if (M && !stil) render();
   try {
     if (DEMO) RAW = demoData();
     else {
-      const r = await fetch(API+'?token='+encodeURIComponent(TOKEN)+(sync?'&action=sync':''));
+      let extra = '';
+      if (sync) { const ip = await eigenIp(); if (stil && !ip) { busy = false; return; }
+        extra = '&action=sync' + (ip ? '&ip='+encodeURIComponent(ip)+'&ua='+encodeURIComponent(navigator.userAgent.slice(0,200)) : ''); }
+      const r = await fetch(API+'?token='+encodeURIComponent(TOKEN)+extra);
       RAW = await r.json();
       if (RAW.error) throw new Error(RAW.error);
     }
     S = Object.assign(S, RAW.settings||{}); S.ignoreIn = S.ignoreIn||[]; S.extraIn = S.extraIn||[]; S.notMonthly = S.notMonthly||{}; S.pots = S.pots||[]; S.potTx = S.potTx||{};
     build();
-    if (sync) toast(RAW.syncError ? 'Bijwerken lukte niet' : 'Bijgewerkt');
+    if (sync && !stil) toast(RAW.syncError ? 'Bijwerken lukte niet' : 'Bijgewerkt');
   } catch(e) {
     busy = false;
     if (!M) { view(`<header><h1>Weekbudget</h1></header><section class="card"><b>Kan de gegevens niet laden</b><p class="meta" style="margin-top:6px">${esc(e.message)}</p><button class="primary" onclick="load()">Opnieuw proberen</button></section>`); return; }
-    toast('Laden mislukt');
+    if (!stil) toast('Laden mislukt');
   }
   busy = false; render();
 }
@@ -444,10 +453,10 @@ function build(){
         : /ideal/.test(txt) ? 'iDEAL'
         : /betaalautomaat|pasvolg|apple pay|google pay|\bbea\b|\bpos\b|card/.test(txt) ? 'Pin'
         : credit ? 'Bijschrijving' : 'Overboeking';
-      return {id:String(t.id), d:parseD(t.date), amt:Math.abs(+t.amount), credit, name:(t.name||'Onbekend').trim(), iban:t.iban||'', desc:t.desc||'', how,
+      return {pending:!!t.pending, id:String(t.id), d:parseD(t.date), amt:Math.abs(+t.amount), credit, name:(t.name||'Onbekend').trim(), iban:t.iban||'', desc:t.desc||'', how,
               own: own.has(t.iban) || /spaarrekening|eigen rekening/.test(txt)};
     })
-    .filter(t => t.d<=today)
+    .map(t => { if (t.d>today) t.d = today; return t; })   // betalingen in behandeling kunnen een datum in de toekomst hebben
     .sort((a,b)=>b.d-a.d);
   BYID = new Map(txs.map(t=>[t.id,t]));
 
@@ -631,6 +640,7 @@ function txRow(t){
   const terug = t.expected ? [] : terugVoor(t);
   if (terug.length) tag = `<span class="tag ok">${eur(terugBedrag(t))} terug gekregen</span>`;
   const bedrag = terug.length ? `<s class="was">${eur(t.amt)}</s>−${eur(net(t))}` : (plus?'+':'−')+eur(t.amt);
+  if (t.pending) tag = (tag||'') + ' <span class="tag eigen">nog in behandeling</span>';
   const staticRow = t.expected || t.auto==='in';
   return `<button class="tx${staticRow?' static':''}" data-id="${esc(t.id)}">
     <div class="ico ${plus?'in':c}">${plus?'+':esc(t.name[0].toUpperCase())}</div>
@@ -730,7 +740,7 @@ function berekening(c){
 
 function pottenLijst(c){
   return `<div class="list">${c.potten.map(p=>{ const pct = p.amt ? Math.min(100, p.used/p.amt*100) : 100;
-    return `<button class="pot" onclick="openPot('${p.id}')">
+    return `<button class="potrij" onclick="openPot('${p.id}')">
       <div class="top"><span class="pn">${esc(potNaam(p))}</span><span>${p.used>p.amt+0.5?`<b class="bad">${eur(p.used-p.amt)} te veel</b>`:`<b>${eur(p.rest)}</b> over van ${eur(p.amt)}`}</span></div>
       <div class="pbar"><i class="${p.used>p.amt+0.5?'hi':''}" style="width:${pct}%"></i></div>
       <div class="meta">${p.elke?'Elke maand':'Alleen deze maand'} · ${p.tx.length} ${p.tx.length===1?'uitgave':'uitgaven'}</div></button>`; }).join('')}</div>`;
@@ -770,7 +780,7 @@ function vWeek(){
   ${c.potten.length?`<div class="sectiontitle"><h2>Potjes</h2><span>${eur(c.potRest)} over</span></div>${pottenLijst(c)}`:''}
   <div class="sectiontitle"><h2>Uitgegeven deze week</h2><span>${eur(c.verbruikt)}</span></div>
   <div class="list">${c.dezeWeek.map(txRow).join('') || leeg('Nog niets uitgegeven deze week')}</div>
-  <p class="hint">Staat hier iets dat geen gewone uitgave is, zoals huur? Tik erop en kies <b>Vaste last</b>.</p>
+  <p class="hint">Hier staan alleen gewone uitgaven. Vaste lasten, uitgaven uit een potje en geld naar je spaarrekening zie je bij <b>Toon alle transacties</b>. Staat hier iets dat eigenlijk een vaste last is? Tik erop en kies <b>Vaste last</b>.</p>
   <button class="toggle" onclick="toonAlles=!toonAlles;render()">${toonAlles?'Verberg alle transacties':'Toon alle transacties'} <span class="chev${toonAlles?' up':''}">⌄</span></button>
   ${toonAlles?alleTransacties():''}
   ${blok('calc','Hoe wordt dit berekend?','',berekening(c))}
@@ -1173,7 +1183,15 @@ function demoData(){
 if (!DEMO && !API) {
   view(`<header><h1>Weekbudget</h1></header><section class="card"><b>Nog niet gekoppeld</b>
   <p class="meta" style="margin-top:6px">Open deze app één keer via de persoonlijke link uit de installatie-instructies. Zet hem daarna op je beginscherm.</p></section>`);
-} else load();
+} else load().then(() => verversAlsNodig());
+
+// Bij openen (en terugkomen in de app) automatisch nieuwe betalingen ophalen als de laatste update ouder is dan 15 minuten
+function verversAlsNodig(){
+  if (DEMO || !RAW || busy) return;
+  const oud = !RAW.lastSync || (Date.now() - new Date(RAW.lastSync)) > 15*60*1000;
+  if (oud) load(true, true);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verversAlsNodig(); });
 
 </script>
 </body>
